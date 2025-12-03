@@ -39,5 +39,3 @@ DB_USERNAME = username trong đăng nhập mssql
 DB_PASSWORD = password trong đăng nhập mssql
 DB_PORT = 1433
 
-
-

@@ -1,2 +1,63 @@
-node_modules
+# Node.js dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Output build
+.next/
+dist/
+out/
+build/
+
+# Local env config
 .env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Logs
+logs/
+*.log
+*.log.*
+debug.log
+
+# System files
+.DS_Store
+Thumbs.db
+
+# VSCode
+.vscode/
+*.code-workspace
+
+# IntelliJ/WebStorm
+.idea/
+
+# Temporary files
+*.temp
+*.tmp
+
+# Cache
+.cache/
+.next/cache/
+*.swp
+
+# Coverage and reports
+coverage/
+*.lcov
+
+# Uploads or static files (tùy bạn chỉnh)
+public/uploads/
+
+# TypeScript build cache
+*.tsbuildinfo
+
+# SQL Server backup files
+*.bak
+*.trn
+
+# OS generated files
+ehthumbs.db
+Icon?
