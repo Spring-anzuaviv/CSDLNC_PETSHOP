@@ -4,7 +4,7 @@ require('dotenv').config();
 // configuration for sql server
 const config = {
     server: process.env.DB_SERVER,
-    database: process.env.DB_NAME,
+    database: process.env.DB_DATABASE,
     user: process.env.DB_USERNAME,
     password: process.env.DB_PASSWORD,
     options: {

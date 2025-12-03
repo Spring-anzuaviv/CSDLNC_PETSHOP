@@ -14,14 +14,28 @@ node server.js
     - Tab General: tick chọn SQL Server Authentication > Nhập username, password (tạo) 
     - Tab Server Roles: dbcreator, sysadmin, public
     - Click OK
-- 
 
+> Cau hinh port 
+- Mở cmd (Run as administrator), gõ lệnh này:
+netsh advfirewall firewall add rule name="SQL Server" dir=in action=allow protocol=TCP localport=1433
+
+- Mở SQL Server Configuration Manager
+- Vào SQL Server Network Configuration → Protocols for [YourInstance]
+- Right-click TCP/IP → Enable
+- Double-click TCP/IP → Tab IP Addresses
+-Tìm IPAll section, set:
+TCP Port: 1433 (default)
+(xem image_1.png, image_2.png)
+
+Restart SQL Server service
+- Mở Services > Tìm MSSQLSERVER > Chuột phải > Restart
+(xem image.png)
 
 > Tao .env:
-DB_SERVER = 
-DB_DATABASE =
-DB_USERNAME = 
-DB_PASSWORD =
+DB_SERVER = tên server trong đăng nhập mssql
+DB_DATABASE = tên database (Petshop)
+DB_USERNAME = username trong đăng nhập mssql
+DB_PASSWORD = password trong đăng nhập mssql
 DB_PORT = 1433
 
 
