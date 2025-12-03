@@ -1,0 +1,28 @@
+> New Terminal 
+cd frontend 
+npm install
+npm run dev
+
+> New Terminal 
+cd backend
+npm install
+node server.js
+
+> Cau hinh MSSQL
+- Đăng nhập như thường
+- Trên sidebar Object Explorer > click Security >  click chuột phải Logins > New Logins
+    - Tab General: tick chọn SQL Server Authentication > Nhập username, password (tạo) 
+    - Tab Server Roles: dbcreator, sysadmin, public
+    - Click OK
+- 
+
+
+> Tao .env:
+DB_SERVER = 
+DB_DATABASE =
+DB_USERNAME = 
+DB_PASSWORD =
+DB_PORT = 1433
+
+
+
