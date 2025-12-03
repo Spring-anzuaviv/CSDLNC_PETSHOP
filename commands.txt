@@ -13,6 +13,7 @@ node server.js
 - Trên sidebar Object Explorer > click Security >  click chuột phải Logins > New Logins
     - Tab General: tick chọn SQL Server Authentication > Nhập username, password (tạo) 
     - Tab Server Roles: dbcreator, sysadmin, public
+    - Tab User Mapping: chọn database + chọn quyền 
     - Click OK
 
 > Cau hinh port 
@@ -20,7 +21,7 @@ node server.js
 netsh advfirewall firewall add rule name="SQL Server" dir=in action=allow protocol=TCP localport=1433
 
 - Mở SQL Server Configuration Manager
-- Vào SQL Server Network Configuration → Protocols for [YourInstance]
+- Vào SQL Server Network Configuration → Protocols for MSSQLSERVER
 - Right-click TCP/IP → Enable
 - Double-click TCP/IP → Tab IP Addresses
 -Tìm IPAll section, set:
