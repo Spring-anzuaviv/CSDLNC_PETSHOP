@@ -5,15 +5,16 @@
 // Authentication utility for role-based access
 // In production, this will connect to the backend
 __turbopack_context__.s([
-    "checkPermission",
-    ()=>checkPermission,
-    "mockLoginUser",
-    ()=>mockLoginUser,
+    "loginUser",
+    ()=>loginUser,
+    "logout",
+    ()=>logout,
     "mockLogout",
     ()=>mockLogout,
     "roles",
     ()=>roles
 ]);
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$build$2f$polyfills$2f$process$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = /*#__PURE__*/ __turbopack_context__.i("[project]/node_modules/next/dist/build/polyfills/process.js [app-client] (ecmascript)");
 const roles = {
     CUSTOMER: "customer",
     RECEPTIONIST: "receptionist",
@@ -21,28 +22,60 @@ const roles = {
     MANAGER: "manager",
     DIRECTOR: "director"
 };
-function checkPermission(userRole, requiredRoles) {
-    if (typeof requiredRoles === "string") {
-        return userRole === requiredRoles;
-    }
-    return requiredRoles.includes(userRole);
-}
-function mockLoginUser(username, password, role) {
-    // Mock authentication - replace with real auth in production
-    console.log("[Auth] Mock login:", {
-        username,
-        password,
-        role
+// export function checkPermission(userRole, requiredRoles) {
+//   if (typeof requiredRoles === "string") {
+//     return userRole === requiredRoles;
+//   }
+//   return requiredRoles.includes(userRole);
+// }
+const API_BASE_URL = __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$build$2f$polyfills$2f$process$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"].env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000";
+async function loginUser(username, password) {
+    console.log("[Auth] Đang gọi API login...", {
+        username
     });
-    return {
-        ID_NhanVien: Math.floor(Math.random() * 1000),
-        TenDangNhap: username,
-        role: role,
-        HoTen: username,
-        ID_ChiNhanh: 1
+    const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            username,
+            password
+        })
+    });
+    let data = null;
+    try {
+        data = await res.json();
+    } catch (e) {
+    // backend không trả JSON
+    }
+    if (!res.ok || !data || data.success === false) {
+        const message = data?.message || "Đăng nhập thất bại";
+        const error = new Error(message);
+        error.field = data?.field; // 'username' | 'password' | ...
+        throw error;
+    }
+    // Lưu token + user vào localStorage (chỉ chạy trên browser)
+    if ("TURBOPACK compile-time truthy", 1) {
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("user", JSON.stringify(data.user));
+    }
+    // Chuẩn hóa user cho FE (vì CustomerDashboard đang dùng user.HoTen)
+    const user = {
+        ...data.user,
+        HoTen: data.user.HoTen || data.user.name || data.user.HoTenHienThi
     };
+    console.log("[Auth] Login thành công, user =", user);
+    return user;
+}
+function logout() {
+    if ("TURBOPACK compile-time truthy", 1) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+    }
 }
 function mockLogout() {
+    logout();
     console.log("[Auth] User logged out");
 }
 if (typeof globalThis.$RefreshHelpers$ === 'object' && globalThis.$RefreshHelpers !== null) {
@@ -68,263 +101,223 @@ function LoginPage({ onLogin }) {
     _s();
     const [username, setUsername] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])("");
     const [password, setPassword] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])("");
-    const [selectedRole, setSelectedRole] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(__TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$auth$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["roles"].CUSTOMER);
-    const handleLogin = (e)=>{
-        e.preventDefault();
-        console.log("[Login] Attempting login with:", {
-            username,
-            selectedRole
+    const [error, setError] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])("");
+    const [errorField, setErrorField] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])("");
+    const [loading, setLoading] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(false);
+    const [popup, setPopup] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])({
+        visible: false,
+        message: "",
+        type: "error"
+    });
+    const showPopup = (message, type = "error")=>{
+        setPopup({
+            visible: true,
+            message,
+            type
         });
-        // Mock login
-        const user = {
-            ID_NhanVien: Math.floor(Math.random() * 1000),
-            TenDangNhap: username,
-            role: selectedRole,
-            HoTen: username,
-            ID_ChiNhanh: 1
-        };
-        onLogin(user);
+        // Tự tắt sau 3 giây
+        setTimeout(()=>{
+            setPopup((prev)=>({
+                    ...prev,
+                    visible: false
+                }));
+        }, 3000);
     };
-    return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
-        className: "min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100",
-        children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
-            className: "bg-white rounded-2xl shadow-2xl p-12 w-full max-w-md",
-            children: [
-                /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
-                    className: "text-center mb-10",
-                    children: [
-                        /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
-                            className: "w-16 h-16 mx-auto mb-4 rounded-full bg-primary flex items-center justify-center",
-                            children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
-                                className: "text-3xl",
-                                children: "🐾"
-                            }, void 0, false, {
-                                fileName: "[project]/components/auth/LoginPage.jsx",
-                                lineNumber: 32,
-                                columnNumber: 13
-                            }, this)
-                        }, void 0, false, {
-                            fileName: "[project]/components/auth/LoginPage.jsx",
-                            lineNumber: 31,
-                            columnNumber: 11
-                        }, this),
-                        /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("h1", {
-                            className: "text-3xl font-bold text-primary mb-2",
-                            children: "PetCare"
-                        }, void 0, false, {
-                            fileName: "[project]/components/auth/LoginPage.jsx",
-                            lineNumber: 34,
-                            columnNumber: 11
-                        }, this),
-                        /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
-                            className: "text-muted-foreground",
-                            children: "Hệ thống quản lý phòng khám thú cưng"
-                        }, void 0, false, {
-                            fileName: "[project]/components/auth/LoginPage.jsx",
-                            lineNumber: 35,
-                            columnNumber: 11
-                        }, this)
-                    ]
-                }, void 0, true, {
+    const handleLogin = async (e)=>{
+        e.preventDefault();
+        setError("");
+        setErrorField("");
+        setLoading(true);
+        try {
+            const user = await (0, __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$auth$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["loginUser"])(username, password); // gọi backend thật
+            if (onLogin) onLogin(user);
+        } catch (err) {
+            console.error("[Login] Lỗi đăng nhập:", err);
+            const message = err.message || "Đăng nhập thất bại, vui lòng kiểm tra lại thông tin";
+            setError(message);
+            showPopup(message, "error");
+        } finally{
+            setLoading(false);
+        }
+    // Mock login
+    // const user = {
+    //   ID_NhanVien: Math.floor(Math.random() * 1000),
+    //   TenDangNhap: username,
+    //   role: selectedRole,
+    //   HoTen: username,
+    //   ID_ChiNhanh: 1,
+    // };
+    //onLogin(user);
+    };
+    return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Fragment"], {
+        children: [
+            popup.visible && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+                className: "fixed inset-0 flex items-start justify-center z-50 pointer-events-none",
+                children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+                    className: "mt-10 px-4",
+                    children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+                        className: `pointer-events-auto px-4 py-3 rounded-lg shadow-xl text-sm font-medium text-white
+              ${popup.type === "error" ? "bg-red-500" : popup.type === "success" ? "bg-green-500" : "bg-slate-600"}`,
+                        children: popup.message
+                    }, void 0, false, {
+                        fileName: "[project]/components/auth/LoginPage.jsx",
+                        lineNumber: 62,
+                        columnNumber: 13
+                    }, this)
+                }, void 0, false, {
                     fileName: "[project]/components/auth/LoginPage.jsx",
-                    lineNumber: 30,
-                    columnNumber: 9
-                }, this),
-                /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("form", {
-                    onSubmit: handleLogin,
-                    className: "space-y-6",
+                    lineNumber: 61,
+                    columnNumber: 11
+                }, this)
+            }, void 0, false, {
+                fileName: "[project]/components/auth/LoginPage.jsx",
+                lineNumber: 60,
+                columnNumber: 9
+            }, this),
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+                className: "min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100",
+                children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+                    className: "bg-white rounded-2xl shadow-2xl p-12 w-full max-w-md",
                     children: [
                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+                            className: "text-center mb-10",
                             children: [
-                                /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("label", {
-                                    className: "block text-sm font-medium text-foreground mb-2",
-                                    children: "Tên đăng nhập"
+                                /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+                                    className: "w-16 h-16 mx-auto mb-4 rounded-full bg-primary flex items-center justify-center",
+                                    children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
+                                        className: "text-3xl",
+                                        children: "🐾"
+                                    }, void 0, false, {
+                                        fileName: "[project]/components/auth/LoginPage.jsx",
+                                        lineNumber: 84,
+                                        columnNumber: 15
+                                    }, this)
                                 }, void 0, false, {
                                     fileName: "[project]/components/auth/LoginPage.jsx",
-                                    lineNumber: 42,
+                                    lineNumber: 83,
                                     columnNumber: 13
                                 }, this),
-                                /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
-                                    type: "text",
-                                    value: username,
-                                    onChange: (e)=>setUsername(e.target.value),
-                                    placeholder: "Nhập tên đăng nhập",
-                                    className: "w-full px-4 py-3 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition",
-                                    required: true
+                                /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("h1", {
+                                    className: "text-3xl font-bold text-primary mb-2",
+                                    children: "PetCare"
                                 }, void 0, false, {
                                     fileName: "[project]/components/auth/LoginPage.jsx",
-                                    lineNumber: 43,
+                                    lineNumber: 86,
+                                    columnNumber: 13
+                                }, this),
+                                /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
+                                    className: "text-muted-foreground",
+                                    children: "Hệ thống quản lý phòng khám thú cưng"
+                                }, void 0, false, {
+                                    fileName: "[project]/components/auth/LoginPage.jsx",
+                                    lineNumber: 87,
                                     columnNumber: 13
                                 }, this)
                             ]
                         }, void 0, true, {
                             fileName: "[project]/components/auth/LoginPage.jsx",
-                            lineNumber: 41,
+                            lineNumber: 82,
                             columnNumber: 11
                         }, this),
-                        /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+                        /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("form", {
+                            onSubmit: handleLogin,
+                            className: "space-y-6",
                             children: [
-                                /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("label", {
-                                    className: "block text-sm font-medium text-foreground mb-2",
-                                    children: "Mật khẩu"
-                                }, void 0, false, {
-                                    fileName: "[project]/components/auth/LoginPage.jsx",
-                                    lineNumber: 55,
-                                    columnNumber: 13
-                                }, this),
-                                /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
-                                    type: "password",
-                                    value: password,
-                                    onChange: (e)=>setPassword(e.target.value),
-                                    placeholder: "Nhập mật khẩu",
-                                    className: "w-full px-4 py-3 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition",
-                                    required: true
-                                }, void 0, false, {
-                                    fileName: "[project]/components/auth/LoginPage.jsx",
-                                    lineNumber: 56,
-                                    columnNumber: 13
-                                }, this)
-                            ]
-                        }, void 0, true, {
-                            fileName: "[project]/components/auth/LoginPage.jsx",
-                            lineNumber: 54,
-                            columnNumber: 11
-                        }, this),
-                        /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
-                            children: [
-                                /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("label", {
-                                    className: "block text-sm font-medium text-foreground mb-2",
-                                    children: "Chọn vai trò"
-                                }, void 0, false, {
-                                    fileName: "[project]/components/auth/LoginPage.jsx",
-                                    lineNumber: 68,
-                                    columnNumber: 13
-                                }, this),
-                                /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("select", {
-                                    value: selectedRole,
-                                    onChange: (e)=>setSelectedRole(e.target.value),
-                                    className: "w-full px-4 py-3 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition",
+                                /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                                     children: [
-                                        /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("option", {
-                                            value: __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$auth$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["roles"].CUSTOMER,
-                                            children: "👤 Khách hàng"
+                                        /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("label", {
+                                            className: "block text-sm font-medium text-foreground mb-2",
+                                            children: "Tên đăng nhập"
                                         }, void 0, false, {
                                             fileName: "[project]/components/auth/LoginPage.jsx",
-                                            lineNumber: 74,
+                                            lineNumber: 96,
                                             columnNumber: 15
                                         }, this),
-                                        /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("option", {
-                                            value: __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$auth$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["roles"].RECEPTIONIST,
-                                            children: "📋 Tiếp tân / Bán hàng"
+                                        /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
+                                            type: "text",
+                                            value: username,
+                                            onChange: (e)=>setUsername(e.target.value),
+                                            placeholder: "Nhập tên đăng nhập",
+                                            className: "w-full px-4 py-3 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition",
+                                            required: true
                                         }, void 0, false, {
                                             fileName: "[project]/components/auth/LoginPage.jsx",
-                                            lineNumber: 75,
-                                            columnNumber: 15
-                                        }, this),
-                                        /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("option", {
-                                            value: __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$auth$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["roles"].VETERINARIAN,
-                                            children: "👨‍⚕️ Bác sĩ thú y"
-                                        }, void 0, false, {
-                                            fileName: "[project]/components/auth/LoginPage.jsx",
-                                            lineNumber: 76,
-                                            columnNumber: 15
-                                        }, this),
-                                        /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("option", {
-                                            value: __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$auth$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["roles"].MANAGER,
-                                            children: "📊 Quản lý chi nhánh"
-                                        }, void 0, false, {
-                                            fileName: "[project]/components/auth/LoginPage.jsx",
-                                            lineNumber: 77,
-                                            columnNumber: 15
-                                        }, this),
-                                        /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("option", {
-                                            value: __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$auth$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["roles"].DIRECTOR,
-                                            children: "🎯 Giám đốc công ty"
-                                        }, void 0, false, {
-                                            fileName: "[project]/components/auth/LoginPage.jsx",
-                                            lineNumber: 78,
+                                            lineNumber: 99,
                                             columnNumber: 15
                                         }, this)
                                     ]
                                 }, void 0, true, {
                                     fileName: "[project]/components/auth/LoginPage.jsx",
-                                    lineNumber: 69,
-                                    columnNumber: 13
-                                }, this)
-                            ]
-                        }, void 0, true, {
-                            fileName: "[project]/components/auth/LoginPage.jsx",
-                            lineNumber: 67,
-                            columnNumber: 11
-                        }, this),
-                        /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
-                            type: "submit",
-                            className: "w-full py-3 bg-primary hover:bg-primary-dark text-white font-semibold rounded-lg transition duration-300 transform hover:scale-105",
-                            children: "Đăng nhập"
-                        }, void 0, false, {
-                            fileName: "[project]/components/auth/LoginPage.jsx",
-                            lineNumber: 83,
-                            columnNumber: 11
-                        }, this)
-                    ]
-                }, void 0, true, {
-                    fileName: "[project]/components/auth/LoginPage.jsx",
-                    lineNumber: 39,
-                    columnNumber: 9
-                }, this),
-                /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
-                    className: "mt-8 pt-6 border-t border-border",
-                    children: [
-                        /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
-                            className: "text-xs text-muted-foreground text-center mb-3",
-                            children: "Demo: Nhập bất kỳ tên đăng nhập nào"
-                        }, void 0, false, {
-                            fileName: "[project]/components/auth/LoginPage.jsx",
-                            lineNumber: 93,
-                            columnNumber: 11
-                        }, this),
-                        /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
-                            className: "space-y-2 text-xs text-muted-foreground",
-                            children: [
-                                /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
-                                    children: "🔐 Mật khẩu: bất kỳ (demo)"
-                                }, void 0, false, {
-                                    fileName: "[project]/components/auth/LoginPage.jsx",
                                     lineNumber: 95,
                                     columnNumber: 13
                                 }, this),
-                                /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
-                                    children: "📌 Chọn vai trò để xem giao diện khác nhau"
+                                /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+                                    children: [
+                                        /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("label", {
+                                            className: "block text-sm font-medium text-foreground mb-2",
+                                            children: "Mật khẩu"
+                                        }, void 0, false, {
+                                            fileName: "[project]/components/auth/LoginPage.jsx",
+                                            lineNumber: 111,
+                                            columnNumber: 15
+                                        }, this),
+                                        /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
+                                            type: "password",
+                                            value: password,
+                                            onChange: (e)=>setPassword(e.target.value),
+                                            placeholder: "Nhập mật khẩu",
+                                            className: "w-full px-4 py-3 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition",
+                                            required: true
+                                        }, void 0, false, {
+                                            fileName: "[project]/components/auth/LoginPage.jsx",
+                                            lineNumber: 114,
+                                            columnNumber: 15
+                                        }, this)
+                                    ]
+                                }, void 0, true, {
+                                    fileName: "[project]/components/auth/LoginPage.jsx",
+                                    lineNumber: 110,
+                                    columnNumber: 13
+                                }, this),
+                                /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
+                                    type: "submit",
+                                    disabled: loading,
+                                    className: "w-full py-3 bg-primary hover:bg-primary-dark disabled:opacity-60 text-white font-semibold rounded-lg transition duration-300 transform hover:scale-105",
+                                    children: loading ? "Đang đăng nhập..." : "Đăng nhập"
                                 }, void 0, false, {
                                     fileName: "[project]/components/auth/LoginPage.jsx",
-                                    lineNumber: 96,
+                                    lineNumber: 125,
                                     columnNumber: 13
+                                }, this),
+                                error && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
+                                    className: "mt-2 text-sm text-red-600 text-center",
+                                    children: error
+                                }, void 0, false, {
+                                    fileName: "[project]/components/auth/LoginPage.jsx",
+                                    lineNumber: 135,
+                                    columnNumber: 15
                                 }, this)
                             ]
                         }, void 0, true, {
                             fileName: "[project]/components/auth/LoginPage.jsx",
-                            lineNumber: 94,
+                            lineNumber: 93,
                             columnNumber: 11
                         }, this)
                     ]
                 }, void 0, true, {
                     fileName: "[project]/components/auth/LoginPage.jsx",
-                    lineNumber: 92,
+                    lineNumber: 80,
                     columnNumber: 9
                 }, this)
-            ]
-        }, void 0, true, {
-            fileName: "[project]/components/auth/LoginPage.jsx",
-            lineNumber: 28,
-            columnNumber: 7
-        }, this)
-    }, void 0, false, {
-        fileName: "[project]/components/auth/LoginPage.jsx",
-        lineNumber: 27,
-        columnNumber: 5
-    }, this);
+            }, void 0, false, {
+                fileName: "[project]/components/auth/LoginPage.jsx",
+                lineNumber: 79,
+                columnNumber: 7
+            }, this)
+        ]
+    }, void 0, true);
 }
-_s(LoginPage, "PvFeCqNxDwNpEX4L0ZFJy+V1Y4s=");
+_s(LoginPage, "iF5Qg58FjYom+SHXBQ9l2Ba6jAs=");
 _c = LoginPage;
 var _c;
 __turbopack_context__.k.register(_c, "LoginPage");
@@ -2000,7 +1993,7 @@ function PetsList() {
         columnNumber: 5
     }, this);
 }
-_s(PetsList, "kV8nqzT/vjcgPbrWovJe07uVTzU=");
+_s(PetsList, "rav/cAf8fWEOImsx12KJunyUuR8=");
 _c = PetsList;
 var _c;
 __turbopack_context__.k.register(_c, "PetsList");
@@ -2260,7 +2253,7 @@ function BookAppointment() {
         columnNumber: 5
     }, this);
 }
-_s(BookAppointment, "OLU/TgmdRpS4dV35ZEqBc/1BCNE=");
+_s(BookAppointment, "Xa9VRa/EnuQkd64bgxhCQrjyc+A=");
 _c = BookAppointment;
 var _c;
 __turbopack_context__.k.register(_c, "BookAppointment");
@@ -3991,7 +3984,7 @@ function ReviewByReceipt({ customerId }) {
         columnNumber: 5
     }, this);
 }
-_s(ReviewByReceipt, "L+m1ZsVN55e/5ml/ItQgykwmXlg=");
+_s(ReviewByReceipt, "Yaf/6XB10e1gDK5q7NvdZ0tltEk=");
 _c = ReviewByReceipt;
 var _c;
 __turbopack_context__.k.register(_c, "ReviewByReceipt");
@@ -4131,7 +4124,7 @@ function MembershipRegistration({ customerId, onSuccess }) {
         columnNumber: 5
     }, this);
 }
-_s(MembershipRegistration, "WIku/eMOBpZCRv7f8RDFd4JRQmY=");
+_s(MembershipRegistration, "pwzEN6tf46f2KFLHAoYnPIgTrpk=");
 _c = MembershipRegistration;
 var _c;
 __turbopack_context__.k.register(_c, "MembershipRegistration");
@@ -5284,7 +5277,7 @@ function VaccinePackageRegistration() {
         columnNumber: 5
     }, this);
 }
-_s(VaccinePackageRegistration, "1k2970t8pCkcssxZWwJyjEGaVp8=");
+_s(VaccinePackageRegistration, "B2wAm9soPjNOpl0+BnApEQjQzZA=");
 _c = VaccinePackageRegistration;
 var _c;
 __turbopack_context__.k.register(_c, "VaccinePackageRegistration");
@@ -7136,7 +7129,7 @@ function InvoiceCreateAdvanced({ onSubmit }) {
         columnNumber: 5
     }, this);
 }
-_s(InvoiceCreateAdvanced, "1eaEcTr6aSrmLTeSxsNJOfaRfOU=");
+_s(InvoiceCreateAdvanced, "fZx6rh91ie/ATuGUEJOO7yeC/30=");
 _c = InvoiceCreateAdvanced;
 var _c;
 __turbopack_context__.k.register(_c, "InvoiceCreateAdvanced");
@@ -7390,7 +7383,7 @@ function VaccinationReceiptForm({ petId, customerId, onSubmit }) {
         columnNumber: 5
     }, this);
 }
-_s(VaccinationReceiptForm, "Oehc7MLM2Ki033SJIL9NCoPrLss=");
+_s(VaccinationReceiptForm, "Is1/6ZIYI8liq2fGZb0N1ndAmYY=");
 _c = VaccinationReceiptForm;
 var _c;
 __turbopack_context__.k.register(_c, "VaccinationReceiptForm");
@@ -8359,7 +8352,7 @@ function ExamReports() {
         columnNumber: 5
     }, this);
 }
-_s(ExamReports, "TV2GaFCW2oJAas/QpELXNlz9b28=");
+_s(ExamReports, "KwaORC77mGv25bUSDHxT/9HO/Ac=");
 _c = ExamReports;
 var _c;
 __turbopack_context__.k.register(_c, "ExamReports");
@@ -9967,7 +9960,7 @@ function StaffManagement({ branchId }) {
         columnNumber: 5
     }, this);
 }
-_s(StaffManagement, "e0tgQsGup+Kw1QVEb9U8FE3k9CI=");
+_s(StaffManagement, "pMxvURN7vMZNDm0LKp/yk+jEpwI=");
 _c = StaffManagement;
 var _c;
 __turbopack_context__.k.register(_c, "StaffManagement");
@@ -10945,7 +10938,7 @@ function CreateDiscountVoucher() {
         columnNumber: 5
     }, this);
 }
-_s(CreateDiscountVoucher, "wv+OyoUHQxRmsUl32Ci5ef6PIB8=");
+_s(CreateDiscountVoucher, "d6n4SNwPNHX9xXQD0Fsha0wECD4=");
 _c = CreateDiscountVoucher;
 var _c;
 __turbopack_context__.k.register(_c, "CreateDiscountVoucher");
@@ -11954,7 +11947,7 @@ function PricingManagement() {
         columnNumber: 5
     }, this);
 }
-_s(PricingManagement, "w7Dmc3zruHy9kLGOsoOh/ytoKF8=");
+_s(PricingManagement, "41FPoHvqLFD+/FwLoKxs672KUYM=");
 _c = PricingManagement;
 var _c;
 __turbopack_context__.k.register(_c, "PricingManagement");
@@ -13000,7 +12993,7 @@ function StaffTransferManagement() {
         columnNumber: 5
     }, this);
 }
-_s(StaffTransferManagement, "Ik4MDEdm4Aw9TnyJWMqnJaH+yvI=");
+_s(StaffTransferManagement, "/wjqWjRdkKLkvFClna8KsNPf/f8=");
 _c = StaffTransferManagement;
 var _c;
 __turbopack_context__.k.register(_c, "StaffTransferManagement");
