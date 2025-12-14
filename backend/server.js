@@ -2,21 +2,13 @@ import express from 'express';
 import bodyParser from 'body-parser';
 import cors from 'cors';
 import { sql, poolPromise } from './db.js';
+import dotenv from 'dotenv'
 import branchRoutes from './routes/branchRoutes.js';
-import authRoutes from './routes/authRoutes';
-
+import authRoutes from './routes/authRoutes.js'
 dotenv.config();
-const express = require("express");
-const cors = require("cors");
-const { sql, poolPromise } = require("./db");
-
 const app = express();
-
 app.use(cors());
-
 // Routes
-
-
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

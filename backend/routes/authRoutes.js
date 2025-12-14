@@ -1,18 +1,17 @@
 //Routes đăng nhập, đăng ký
 // routes/authRoutes.js
-const express = require("express");
+import express from 'express'
 const router = express.Router();
-const authController = require("../controllers/authController.js");
-const authMiddleware = require("../middleware/authMiddleware.js");
-
+import { getCurrentUser, login, logout } from '../controllers/authController.js';
+import authMiddleware from '../middleware/authMiddleware.js';
 // Đăng ký & đăng nhập
 //router.post("/register", authController.register);
-router.post("/login", authController.login);
+router.post("/login", login);
 
 // Lấy user hiện tại (cần token)
-router.get("/me", authMiddleware, authController.getCurrentUser);
+router.get("/me", authMiddleware, getCurrentUser);
 
 // Logout (option, hoặc chỉ xoá token ở client)
-router.post("/logout", authMiddleware, authController.logout);
+router.post("/logout", authMiddleware, logout);
 
-module.exports = router;
+export default router;

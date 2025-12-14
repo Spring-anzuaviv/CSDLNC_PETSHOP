@@ -1,8 +1,6 @@
-//kiểm tra token
-// middleware/authMiddleware.js
-const jwt = require("jsonwebtoken");
+import jwt from "jsonwebtoken";
 
-module.exports = (req, res, next) => {
+const authMiddleware = (req, res, next) => {
   const authHeader = req.headers["authorization"]; // 'Bearer token'
   const token = authHeader && authHeader.split(" ")[1];
 
@@ -25,3 +23,5 @@ module.exports = (req, res, next) => {
     });
   }
 };
+
+export default authMiddleware;
