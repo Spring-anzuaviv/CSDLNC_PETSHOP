@@ -1,5 +1,6 @@
-const sql = require('mssql')
-require('dotenv').config();
+import sql from 'mssql';
+import dotenv from 'dotenv';
+dotenv.config();
 
 // configuration for sql server
 const config = {
@@ -11,13 +12,12 @@ const config = {
         encrypt: false,
         enableArithAbort: true,
         trustServerCertificate: true
-        },
+    },
     port: parseInt(process.env.DB_PORT)
 };
 
-
 // create a connection pool and export it as a promise
-const poolPromise = new sql.ConnectionPool(config)
+export const poolPromise = new sql.ConnectionPool(config)
     .connect()
     .then(pool => {
         console.log('Connected to database');
@@ -28,7 +28,4 @@ const poolPromise = new sql.ConnectionPool(config)
         throw err;
     });
 
-module.exports = {
-    sql,
-    poolPromise
-};
+export { sql };

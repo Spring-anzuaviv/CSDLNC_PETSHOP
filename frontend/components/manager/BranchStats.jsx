@@ -1,0 +1,98 @@
+"use client"
+import { useEffect, useState } from "react"
+import DataTable from "@/components/common/DataTable"
+
+export default function BranchStats({ branchId }) {
+  const [overview, setOverview] = useState({})
+  const [petStats, setPetStats] = useState({})
+  const [memberStats, setMemberStats] = useState({})
+  const [vaccineStats, setVaccineStats] = useState([])
+  const [productStats, setProductStats] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        const res = await fetch(`http://localhost:5000/api/branches/${branchId}/stats`)
+        const data = await res.json()
+
+        setOverview(data.overview || {})
+        setPetStats(data.petStats || {})
+        setMemberStats(data.memberStats || {})
+        setVaccineStats(data.vaccineStats || [])
+        setProductStats(data.productStats || [])
+      } catch (error) {
+        console.error("Lỗi khi lấy dữ liệu:", error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchData()
+  }, [branchId])
+
+  if (loading) return <p>Đang tải dữ liệu...</p>
+
+  const vaccineColumns = [
+    { key: "TenVacXin", label: "Tên vắc xin" },
+    { key: "TonKho", label: "Tồn kho" },
+  ]
+
+  const productColumns = [
+    { key: "TenHang", label: "Tên sản phẩm" },
+    { key: "TonKho", label: "Tồn kho" },
+  ]
+
+  return (
+    <div className="space-y-8">
+      <h2 className="text-2xl font-bold text-foreground">Thống kê chi nhánh {branchId}</h2>
+
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="bg-primary text-white rounded-lg p-6 shadow-md">
+          <p className="text-sm opacity-80">Tổng nhân viên</p>
+          <p className="text-4xl font-bold mt-2">{overview.TongNhanVien || 0}</p>
+        </div>
+        <div className="bg-accent text-white rounded-lg p-6 shadow-md">
+          <p className="text-sm opacity-80">Tổng khách hàng</p>
+          <p className="text-4xl font-bold mt-2">{overview.TongKhachHang || 0}</p>
+        </div>
+        <div className="bg-success text-white rounded-lg p-6 shadow-md">
+          <p className="text-sm opacity-80">Tổng thú cưng</p>
+          <p className="text-4xl font-bold mt-2">{overview.TongThuCung || 0}</p>
+        </div>
+        <div className="bg-warning text-white rounded-lg p-6 shadow-md">
+          <p className="text-sm opacity-80">Doanh thu (tháng)</p>
+          <p className="text-2xl font-bold mt-2">{overview.DoanhThuThang || 0}</p>
+        </div>
+      </div>
+
+      <div className="bg-card rounded-lg shadow-md p-6 border border-border">
+        <h3 className="text-xl font-semibold text-foreground mb-4">Thống kê thú cưng theo loài</h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {Object.entries(petStats).map(([key, value]) => (
+            <div key={key} className="bg-muted rounded-lg p-4">
+              <p className="text-sm text-muted-foreground">{key}</p>
+              <p className="text-3xl font-bold text-primary mt-2">{value.soLuong || 0}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="bg-card rounded-lg shadow-md p-6 border border-border">
+        <h3 className="text-xl font-semibold text-foreground mb-4">Thống kê hội viên theo hạng</h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {Object.entries(memberStats).map(([key, value]) => (
+            <div key={key} className="bg-muted rounded-lg p-4">
+              <p className="text-sm text-muted-foreground">{key}</p>
+              <p className="text-3xl font-bold text-accent mt-2">{value.soLuong || 0}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <DataTable columns={vaccineColumns} data={vaccineStats} title="Tồn kho vắc xin" searchable paginated />
+
+      <DataTable columns={productColumns} data={productStats} title="Tồn kho sản phẩm bán lẻ" searchable paginated />
+    </div>
+  )
+}

@@ -61,3 +61,5 @@ public/uploads/
 # OS generated files
 ehthumbs.db
 Icon?
+
+frontend/.next/
