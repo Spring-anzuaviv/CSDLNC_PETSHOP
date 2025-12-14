@@ -39,3 +39,5 @@ DB_USERNAME = username trong đăng nhập mssql
 DB_PASSWORD = password trong đăng nhập mssql
 DB_PORT = 1433
 
+JWT_SECRET=your_super_secret_jwt_key_here_change_this_in_production_12345
+NEXT_PUBLIC_API_BASE_URL=http://localhost:5000
