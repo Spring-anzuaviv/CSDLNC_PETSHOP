@@ -1,8 +1,1103 @@
-[{"name":"hot-reloader","duration":49,"timestamp":30228329099,"id":3,"tags":{"version":"16.0.3"},"startTime":1764652037040,"traceId":"61851ee2c826c1da"},{"name":"setup-dev-bundler","duration":263037,"timestamp":30228189781,"id":2,"parentId":1,"tags":{},"startTime":1764652036900,"traceId":"61851ee2c826c1da"},{"name":"start-dev-server","duration":911432,"timestamp":30227640878,"id":1,"tags":{"cpus":"16","platform":"win32","memory.freeMem":"1420980224","memory.totalMem":"16849293312","memory.heapSizeLimit":"8474591232","memory.rss":"190283776","memory.heapTotal":"67444736","memory.heapUsed":"44648104"},"startTime":1764652036352,"traceId":"61851ee2c826c1da"},{"name":"compile-path","duration":3125104,"timestamp":30241004155,"id":6,"tags":{"trigger":"/"},"startTime":1764652049715,"traceId":"61851ee2c826c1da"},{"name":"ensure-page","duration":3126575,"timestamp":30241003371,"id":5,"parentId":3,"tags":{"inputPage":"/page"},"startTime":1764652049714,"traceId":"61851ee2c826c1da"}]
-[{"name":"compile-path","duration":1964161,"timestamp":30244212258,"id":8,"tags":{"trigger":"/_error"},"startTime":1764652052923,"traceId":"61851ee2c826c1da"}]
-[{"name":"hot-reloader","duration":47,"timestamp":30364425542,"id":3,"tags":{"version":"16.0.3"},"startTime":1764652173136,"traceId":"b05ba1694557eef0"},{"name":"setup-dev-bundler","duration":383952,"timestamp":30364180638,"id":2,"parentId":1,"tags":{},"startTime":1764652172892,"traceId":"b05ba1694557eef0"},{"name":"start-dev-server","duration":953192,"timestamp":30363825498,"id":1,"tags":{"cpus":"16","platform":"win32","memory.freeMem":"2967953408","memory.totalMem":"16849293312","memory.heapSizeLimit":"8474591232","memory.rss":"191832064","memory.heapTotal":"67862528","memory.heapUsed":"44960600"},"startTime":1764652172537,"traceId":"b05ba1694557eef0"},{"name":"compile-path","duration":2120912,"timestamp":30365885403,"id":6,"tags":{"trigger":"/"},"startTime":1764652174596,"traceId":"b05ba1694557eef0"},{"name":"ensure-page","duration":2121745,"timestamp":30365884871,"id":5,"parentId":3,"tags":{"inputPage":"/page"},"startTime":1764652174596,"traceId":"b05ba1694557eef0"}]
-[{"name":"compile-path","duration":709345,"timestamp":30368044674,"id":8,"tags":{"trigger":"/_error"},"startTime":1764652176756,"traceId":"b05ba1694557eef0"}]
-[{"name":"handle-request","duration":3102994,"timestamp":30365879943,"id":4,"tags":{"url":"/"},"startTime":1764652174591,"traceId":"b05ba1694557eef0"},{"name":"memory-usage","duration":9,"timestamp":30368983002,"id":9,"parentId":4,"tags":{"url":"/","memory.rss":"646922240","memory.heapUsed":"68508880","memory.heapTotal":"89321472"},"startTime":1764652177694,"traceId":"b05ba1694557eef0"},{"name":"ensure-page","duration":614,"timestamp":30369264882,"id":10,"parentId":3,"tags":{"inputPage":"/favicon.ico/route"},"startTime":1764652177976,"traceId":"b05ba1694557eef0"},{"name":"ensure-page","duration":644,"timestamp":30369265626,"id":11,"parentId":3,"tags":{"inputPage":"/favicon.ico"},"startTime":1764652177977,"traceId":"b05ba1694557eef0"},{"name":"ensure-page","duration":442,"timestamp":30369267365,"id":12,"parentId":3,"tags":{"inputPage":"/favicon.ico/route"},"startTime":1764652177978,"traceId":"b05ba1694557eef0"},{"name":"ensure-page","duration":209,"timestamp":30369267860,"id":13,"parentId":3,"tags":{"inputPage":"/favicon.ico"},"startTime":1764652177979,"traceId":"b05ba1694557eef0"},{"name":"navigation-to-hydration","duration":3447000,"timestamp":30365852123,"id":14,"parentId":3,"tags":{"pathname":"/","query":""},"startTime":1764652178011,"traceId":"b05ba1694557eef0"},{"name":"client-hmr-latency","duration":95000,"timestamp":30387871460,"id":15,"parentId":3,"tags":{"updatedModules":[],"page":"/","isPageHidden":true},"startTime":1764652196697,"traceId":"b05ba1694557eef0"},{"name":"compile-path","duration":63941,"timestamp":30387992511,"id":18,"tags":{"trigger":"/"},"startTime":1764652196703,"traceId":"b05ba1694557eef0"}]
-[{"name":"hot-reloader","duration":225,"timestamp":3112419531,"id":3,"tags":{"version":"16.0.3"},"startTime":1764725774129,"traceId":"6289fa07c71daeff"},{"name":"setup-dev-bundler","duration":1695027,"timestamp":3111350424,"id":2,"parentId":1,"tags":{},"startTime":1764725773060,"traceId":"6289fa07c71daeff"},{"name":"start-dev-server","duration":3907769,"timestamp":3110087127,"id":1,"tags":{"cpus":"16","platform":"win32","memory.freeMem":"3231756288","memory.totalMem":"16849293312","memory.heapSizeLimit":"8474591232","memory.rss":"190517248","memory.heapTotal":"67571712","memory.heapUsed":"39592360"},"startTime":1764725771797,"traceId":"6289fa07c71daeff"},{"name":"compile-path","duration":7510043,"timestamp":3114289468,"id":6,"tags":{"trigger":"/"},"startTime":1764725775999,"traceId":"6289fa07c71daeff"},{"name":"ensure-page","duration":7512912,"timestamp":3114288103,"id":5,"parentId":3,"tags":{"inputPage":"/page"},"startTime":1764725775997,"traceId":"6289fa07c71daeff"}]
-[{"name":"hot-reloader","duration":73,"timestamp":6555009457,"id":3,"tags":{"version":"16.0.3"},"startTime":1764729216718,"traceId":"18a4ca60f775bff4"},{"name":"setup-dev-bundler","duration":337597,"timestamp":6554851209,"id":2,"parentId":1,"tags":{},"startTime":1764729216560,"traceId":"18a4ca60f775bff4"},{"name":"start-dev-server","duration":759601,"timestamp":6554575081,"id":1,"tags":{"cpus":"16","platform":"win32","memory.freeMem":"3229683712","memory.totalMem":"16849293312","memory.heapSizeLimit":"8474591232","memory.rss":"192266240","memory.heapTotal":"67727360","memory.heapUsed":"40233376"},"startTime":1764729216284,"traceId":"18a4ca60f775bff4"},{"name":"compile-path","duration":5542631,"timestamp":6556735720,"id":6,"tags":{"trigger":"/"},"startTime":1764729218445,"traceId":"18a4ca60f775bff4"},{"name":"ensure-page","duration":5544347,"timestamp":6556735393,"id":5,"parentId":3,"tags":{"inputPage":"/page"},"startTime":1764729218444,"traceId":"18a4ca60f775bff4"}]
-[{"name":"hot-reloader","duration":74,"timestamp":363240517,"id":3,"tags":{"version":"16.0.3"},"startTime":1764753252895,"traceId":"44709ba6ba9fe667"},{"name":"setup-dev-bundler","duration":5211955,"timestamp":361945257,"id":2,"parentId":1,"tags":{},"startTime":1764753251600,"traceId":"44709ba6ba9fe667"},{"name":"start-dev-server","duration":10979453,"timestamp":360402673,"id":1,"tags":{"cpus":"16","platform":"win32","memory.freeMem":"1547636736","memory.totalMem":"16849293312","memory.heapSizeLimit":"8474591232","memory.rss":"191262720","memory.heapTotal":"67833856","memory.heapUsed":"39559456"},"startTime":1764753250058,"traceId":"44709ba6ba9fe667"},{"name":"compile-path","duration":10286106,"timestamp":372126355,"id":6,"tags":{"trigger":"/"},"startTime":1764753261781,"traceId":"44709ba6ba9fe667"},{"name":"ensure-page","duration":10292134,"timestamp":372120905,"id":5,"parentId":3,"tags":{"inputPage":"/page"},"startTime":1764753261776,"traceId":"44709ba6ba9fe667"}]
+[
+    {
+        "name": "hot-reloader",
+        "duration": 49,
+        "timestamp": 30228329099,
+        "id": 3,
+        "tags": {
+            "version": "16.0.3"
+        },
+        "startTime": 1764652037040,
+        "traceId": "61851ee2c826c1da"
+    },
+    {
+        "name": "setup-dev-bundler",
+        "duration": 263037,
+        "timestamp": 30228189781,
+        "id": 2,
+        "parentId": 1,
+        "tags": {},
+        "startTime": 1764652036900,
+        "traceId": "61851ee2c826c1da"
+    },
+    {
+        "name": "start-dev-server",
+        "duration": 911432,
+        "timestamp": 30227640878,
+        "id": 1,
+        "tags": {
+            "cpus": "16",
+            "platform": "win32",
+            "memory.freeMem": "1420980224",
+            "memory.totalMem": "16849293312",
+            "memory.heapSizeLimit": "8474591232",
+            "memory.rss": "190283776",
+            "memory.heapTotal": "67444736",
+            "memory.heapUsed": "44648104"
+        },
+        "startTime": 1764652036352,
+        "traceId": "61851ee2c826c1da"
+    },
+    {
+        "name": "compile-path",
+        "duration": 3125104,
+        "timestamp": 30241004155,
+        "id": 6,
+        "tags": {
+            "trigger": "/"
+        },
+        "startTime": 1764652049715,
+        "traceId": "61851ee2c826c1da"
+    },
+    {
+        "name": "ensure-page",
+        "duration": 3126575,
+        "timestamp": 30241003371,
+        "id": 5,
+        "parentId": 3,
+        "tags": {
+            "inputPage": "/page"
+        },
+        "startTime": 1764652049714,
+        "traceId": "61851ee2c826c1da"
+    }
+]
+[
+    {
+        "name": "compile-path",
+        "duration": 1964161,
+        "timestamp": 30244212258,
+        "id": 8,
+        "tags": {
+            "trigger": "/_error"
+        },
+        "startTime": 1764652052923,
+        "traceId": "61851ee2c826c1da"
+    }
+]
+[
+    {
+        "name": "hot-reloader",
+        "duration": 47,
+        "timestamp": 30364425542,
+        "id": 3,
+        "tags": {
+            "version": "16.0.3"
+        },
+        "startTime": 1764652173136,
+        "traceId": "b05ba1694557eef0"
+    },
+    {
+        "name": "setup-dev-bundler",
+        "duration": 383952,
+        "timestamp": 30364180638,
+        "id": 2,
+        "parentId": 1,
+        "tags": {},
+        "startTime": 1764652172892,
+        "traceId": "b05ba1694557eef0"
+    },
+    {
+        "name": "start-dev-server",
+        "duration": 953192,
+        "timestamp": 30363825498,
+        "id": 1,
+        "tags": {
+            "cpus": "16",
+            "platform": "win32",
+            "memory.freeMem": "2967953408",
+            "memory.totalMem": "16849293312",
+            "memory.heapSizeLimit": "8474591232",
+            "memory.rss": "191832064",
+            "memory.heapTotal": "67862528",
+            "memory.heapUsed": "44960600"
+        },
+        "startTime": 1764652172537,
+        "traceId": "b05ba1694557eef0"
+    },
+    {
+        "name": "compile-path",
+        "duration": 2120912,
+        "timestamp": 30365885403,
+        "id": 6,
+        "tags": {
+            "trigger": "/"
+        },
+        "startTime": 1764652174596,
+        "traceId": "b05ba1694557eef0"
+    },
+    {
+        "name": "ensure-page",
+        "duration": 2121745,
+        "timestamp": 30365884871,
+        "id": 5,
+        "parentId": 3,
+        "tags": {
+            "inputPage": "/page"
+        },
+        "startTime": 1764652174596,
+        "traceId": "b05ba1694557eef0"
+    }
+]
+[
+    {
+        "name": "compile-path",
+        "duration": 709345,
+        "timestamp": 30368044674,
+        "id": 8,
+        "tags": {
+            "trigger": "/_error"
+        },
+        "startTime": 1764652176756,
+        "traceId": "b05ba1694557eef0"
+    }
+]
+[
+    {
+        "name": "handle-request",
+        "duration": 3102994,
+        "timestamp": 30365879943,
+        "id": 4,
+        "tags": {
+            "url": "/"
+        },
+        "startTime": 1764652174591,
+        "traceId": "b05ba1694557eef0"
+    },
+    {
+        "name": "memory-usage",
+        "duration": 9,
+        "timestamp": 30368983002,
+        "id": 9,
+        "parentId": 4,
+        "tags": {
+            "url": "/",
+            "memory.rss": "646922240",
+            "memory.heapUsed": "68508880",
+            "memory.heapTotal": "89321472"
+        },
+        "startTime": 1764652177694,
+        "traceId": "b05ba1694557eef0"
+    },
+    {
+        "name": "ensure-page",
+        "duration": 614,
+        "timestamp": 30369264882,
+        "id": 10,
+        "parentId": 3,
+        "tags": {
+            "inputPage": "/favicon.ico/route"
+        },
+        "startTime": 1764652177976,
+        "traceId": "b05ba1694557eef0"
+    },
+    {
+        "name": "ensure-page",
+        "duration": 644,
+        "timestamp": 30369265626,
+        "id": 11,
+        "parentId": 3,
+        "tags": {
+            "inputPage": "/favicon.ico"
+        },
+        "startTime": 1764652177977,
+        "traceId": "b05ba1694557eef0"
+    },
+    {
+        "name": "ensure-page",
+        "duration": 442,
+        "timestamp": 30369267365,
+        "id": 12,
+        "parentId": 3,
+        "tags": {
+            "inputPage": "/favicon.ico/route"
+        },
+        "startTime": 1764652177978,
+        "traceId": "b05ba1694557eef0"
+    },
+    {
+        "name": "ensure-page",
+        "duration": 209,
+        "timestamp": 30369267860,
+        "id": 13,
+        "parentId": 3,
+        "tags": {
+            "inputPage": "/favicon.ico"
+        },
+        "startTime": 1764652177979,
+        "traceId": "b05ba1694557eef0"
+    },
+    {
+        "name": "navigation-to-hydration",
+        "duration": 3447000,
+        "timestamp": 30365852123,
+        "id": 14,
+        "parentId": 3,
+        "tags": {
+            "pathname": "/",
+            "query": ""
+        },
+        "startTime": 1764652178011,
+        "traceId": "b05ba1694557eef0"
+    },
+    {
+        "name": "client-hmr-latency",
+        "duration": 95000,
+        "timestamp": 30387871460,
+        "id": 15,
+        "parentId": 3,
+        "tags": {
+            "updatedModules": [],
+            "page": "/",
+            "isPageHidden": true
+        },
+        "startTime": 1764652196697,
+        "traceId": "b05ba1694557eef0"
+    },
+    {
+        "name": "compile-path",
+        "duration": 63941,
+        "timestamp": 30387992511,
+        "id": 18,
+        "tags": {
+            "trigger": "/"
+        },
+        "startTime": 1764652196703,
+        "traceId": "b05ba1694557eef0"
+    }
+]
+[
+    {
+        "name": "hot-reloader",
+        "duration": 225,
+        "timestamp": 3112419531,
+        "id": 3,
+        "tags": {
+            "version": "16.0.3"
+        },
+        "startTime": 1764725774129,
+        "traceId": "6289fa07c71daeff"
+    },
+    {
+        "name": "setup-dev-bundler",
+        "duration": 1695027,
+        "timestamp": 3111350424,
+        "id": 2,
+        "parentId": 1,
+        "tags": {},
+        "startTime": 1764725773060,
+        "traceId": "6289fa07c71daeff"
+    },
+    {
+        "name": "start-dev-server",
+        "duration": 3907769,
+        "timestamp": 3110087127,
+        "id": 1,
+        "tags": {
+            "cpus": "16",
+            "platform": "win32",
+            "memory.freeMem": "3231756288",
+            "memory.totalMem": "16849293312",
+            "memory.heapSizeLimit": "8474591232",
+            "memory.rss": "190517248",
+            "memory.heapTotal": "67571712",
+            "memory.heapUsed": "39592360"
+        },
+        "startTime": 1764725771797,
+        "traceId": "6289fa07c71daeff"
+    },
+    {
+        "name": "compile-path",
+        "duration": 7510043,
+        "timestamp": 3114289468,
+        "id": 6,
+        "tags": {
+            "trigger": "/"
+        },
+        "startTime": 1764725775999,
+        "traceId": "6289fa07c71daeff"
+    },
+    {
+        "name": "ensure-page",
+        "duration": 7512912,
+        "timestamp": 3114288103,
+        "id": 5,
+        "parentId": 3,
+        "tags": {
+            "inputPage": "/page"
+        },
+        "startTime": 1764725775997,
+        "traceId": "6289fa07c71daeff"
+    }
+]
+[
+    {
+        "name": "hot-reloader",
+        "duration": 47,
+        "timestamp": 657901942876,
+        "id": 3,
+        "tags": {
+            "version": "16.0.3"
+        },
+        "startTime": 1765042428028,
+        "traceId": "113a968d8cddb877"
+    },
+    {
+        "name": "setup-dev-bundler",
+        "duration": 234203,
+        "timestamp": 657901803846,
+        "id": 2,
+        "parentId": 1,
+        "tags": {},
+        "startTime": 1765042427889,
+        "traceId": "113a968d8cddb877"
+    },
+    {
+        "name": "start-dev-server",
+        "duration": 513046,
+        "timestamp": 657901599206,
+        "id": 1,
+        "tags": {
+            "cpus": "20",
+            "platform": "win32",
+            "memory.freeMem": "2226966528",
+            "memory.totalMem": "16812855296",
+            "memory.heapSizeLimit": "8455716864",
+            "memory.rss": "191111168",
+            "memory.heapTotal": "67833856",
+            "memory.heapUsed": "39409912"
+        },
+        "startTime": 1765042427684,
+        "traceId": "113a968d8cddb877"
+    },
+    {
+        "name": "compile-path",
+        "duration": 4660235,
+        "timestamp": 657914606677,
+        "id": 6,
+        "tags": {
+            "trigger": "/"
+        },
+        "startTime": 1765042440692,
+        "traceId": "113a968d8cddb877"
+    },
+    {
+        "name": "ensure-page",
+        "duration": 4662153,
+        "timestamp": 657914605664,
+        "id": 5,
+        "parentId": 3,
+        "tags": {
+            "inputPage": "/page"
+        },
+        "startTime": 1765042440691,
+        "traceId": "113a968d8cddb877"
+    }
+]
+[
+    {
+        "name": "hot-reloader",
+        "duration": 46,
+        "timestamp": 717856873043,
+        "id": 3,
+        "tags": {
+            "version": "16.0.3"
+        },
+        "startTime": 1765102381617,
+        "traceId": "a02d2b41589a86c6"
+    },
+    {
+        "name": "setup-dev-bundler",
+        "duration": 407742,
+        "timestamp": 717856682787,
+        "id": 2,
+        "parentId": 1,
+        "tags": {},
+        "startTime": 1765102381427,
+        "traceId": "a02d2b41589a86c6"
+    },
+    {
+        "name": "start-dev-server",
+        "duration": 782212,
+        "timestamp": 717856441437,
+        "id": 1,
+        "tags": {
+            "cpus": "20",
+            "platform": "win32",
+            "memory.freeMem": "2618626048",
+            "memory.totalMem": "16812855296",
+            "memory.heapSizeLimit": "8455716864",
+            "memory.rss": "194117632",
+            "memory.heapTotal": "68251648",
+            "memory.heapUsed": "40091720"
+        },
+        "startTime": 1765102381186,
+        "traceId": "a02d2b41589a86c6"
+    },
+    {
+        "name": "compile-path",
+        "duration": 4258806,
+        "timestamp": 717874190182,
+        "id": 6,
+        "tags": {
+            "trigger": "/"
+        },
+        "startTime": 1765102398935,
+        "traceId": "a02d2b41589a86c6"
+    },
+    {
+        "name": "ensure-page",
+        "duration": 4260777,
+        "timestamp": 717874188947,
+        "id": 5,
+        "parentId": 3,
+        "tags": {
+            "inputPage": "/page"
+        },
+        "startTime": 1765102398933,
+        "traceId": "a02d2b41589a86c6"
+    }
+]
+[
+    {
+        "name": "hot-reloader",
+        "duration": 51,
+        "timestamp": 906215933202,
+        "id": 3,
+        "tags": {
+            "version": "16.0.3"
+        },
+        "startTime": 1765290735452,
+        "traceId": "1d5ca91c444d8ccb"
+    },
+    {
+        "name": "setup-dev-bundler",
+        "duration": 391795,
+        "timestamp": 906215732557,
+        "id": 2,
+        "parentId": 1,
+        "tags": {},
+        "startTime": 1765290735251,
+        "traceId": "1d5ca91c444d8ccb"
+    },
+    {
+        "name": "start-dev-server",
+        "duration": 786222,
+        "timestamp": 906215489492,
+        "id": 1,
+        "tags": {
+            "cpus": "20",
+            "platform": "win32",
+            "memory.freeMem": "1842356224",
+            "memory.totalMem": "16812855296",
+            "memory.heapSizeLimit": "8455716864",
+            "memory.rss": "193929216",
+            "memory.heapTotal": "67727360",
+            "memory.heapUsed": "40095488"
+        },
+        "startTime": 1765290735008,
+        "traceId": "1d5ca91c444d8ccb"
+    },
+    {
+        "name": "compile-path",
+        "duration": 4491718,
+        "timestamp": 906217277001,
+        "id": 6,
+        "tags": {
+            "trigger": "/"
+        },
+        "startTime": 1765290736796,
+        "traceId": "1d5ca91c444d8ccb"
+    },
+    {
+        "name": "ensure-page",
+        "duration": 4493447,
+        "timestamp": 906217275755,
+        "id": 5,
+        "parentId": 3,
+        "tags": {
+            "inputPage": "/page"
+        },
+        "startTime": 1765290736795,
+        "traceId": "1d5ca91c444d8ccb"
+    }
+]
+[
+    {
+        "name": "hot-reloader",
+        "duration": 50,
+        "timestamp": 597523187,
+        "id": 3,
+        "tags": {
+            "version": "16.0.3"
+        },
+        "startTime": 1765291593723,
+        "traceId": "14b7d6a589631be9"
+    },
+    {
+        "name": "setup-dev-bundler",
+        "duration": 386418,
+        "timestamp": 597320841,
+        "id": 2,
+        "parentId": 1,
+        "tags": {},
+        "startTime": 1765291593521,
+        "traceId": "14b7d6a589631be9"
+    },
+    {
+        "name": "start-dev-server",
+        "duration": 785666,
+        "timestamp": 597071948,
+        "id": 1,
+        "tags": {
+            "cpus": "20",
+            "platform": "win32",
+            "memory.freeMem": "1189359616",
+            "memory.totalMem": "16812855296",
+            "memory.heapSizeLimit": "8455716864",
+            "memory.rss": "194195456",
+            "memory.heapTotal": "67989504",
+            "memory.heapUsed": "40367864"
+        },
+        "startTime": 1765291593272,
+        "traceId": "14b7d6a589631be9"
+    },
+    {
+        "name": "compile-path",
+        "duration": 5949771,
+        "timestamp": 600454898,
+        "id": 6,
+        "tags": {
+            "trigger": "/"
+        },
+        "startTime": 1765291596655,
+        "traceId": "14b7d6a589631be9"
+    },
+    {
+        "name": "ensure-page",
+        "duration": 5951321,
+        "timestamp": 600454329,
+        "id": 5,
+        "parentId": 3,
+        "tags": {
+            "inputPage": "/page"
+        },
+        "startTime": 1765291596655,
+        "traceId": "14b7d6a589631be9"
+    }
+]
+[
+    {
+        "name": "hot-reloader",
+        "duration": 50,
+        "timestamp": 93955239567,
+        "id": 3,
+        "tags": {
+            "version": "16.0.3"
+        },
+        "startTime": 1765384947693,
+        "traceId": "350b6d43773131d8"
+    },
+    {
+        "name": "setup-dev-bundler",
+        "duration": 387953,
+        "timestamp": 93955030757,
+        "id": 2,
+        "parentId": 1,
+        "tags": {},
+        "startTime": 1765384947484,
+        "traceId": "350b6d43773131d8"
+    },
+    {
+        "name": "start-dev-server",
+        "duration": 803378,
+        "timestamp": 93954763840,
+        "id": 1,
+        "tags": {
+            "cpus": "20",
+            "platform": "win32",
+            "memory.freeMem": "2249924608",
+            "memory.totalMem": "16812855296",
+            "memory.heapSizeLimit": "8455716864",
+            "memory.rss": "194117632",
+            "memory.heapTotal": "67989504",
+            "memory.heapUsed": "40152384"
+        },
+        "startTime": 1765384947217,
+        "traceId": "350b6d43773131d8"
+    },
+    {
+        "name": "compile-path",
+        "duration": 4589171,
+        "timestamp": 93956592473,
+        "id": 6,
+        "tags": {
+            "trigger": "/"
+        },
+        "startTime": 1765384949046,
+        "traceId": "350b6d43773131d8"
+    },
+    {
+        "name": "ensure-page",
+        "duration": 4590590,
+        "timestamp": 93956591770,
+        "id": 5,
+        "parentId": 3,
+        "tags": {
+            "inputPage": "/page"
+        },
+        "startTime": 1765384949045,
+        "traceId": "350b6d43773131d8"
+    }
+]
+[
+    {
+        "name": "hot-reloader",
+        "duration": 45,
+        "timestamp": 95388171418,
+        "id": 3,
+        "tags": {
+            "version": "16.0.3"
+        },
+        "startTime": 1765386380623,
+        "traceId": "521e8f3aa429ebb5"
+    },
+    {
+        "name": "setup-dev-bundler",
+        "duration": 242763,
+        "timestamp": 95388028829,
+        "id": 2,
+        "parentId": 1,
+        "tags": {},
+        "startTime": 1765386380480,
+        "traceId": "521e8f3aa429ebb5"
+    },
+    {
+        "name": "start-dev-server",
+        "duration": 642992,
+        "timestamp": 95387768524,
+        "id": 1,
+        "tags": {
+            "cpus": "20",
+            "platform": "win32",
+            "memory.freeMem": "2045706240",
+            "memory.totalMem": "16812855296",
+            "memory.heapSizeLimit": "8455716864",
+            "memory.rss": "193785856",
+            "memory.heapTotal": "67989504",
+            "memory.heapUsed": "40109848"
+        },
+        "startTime": 1765386380220,
+        "traceId": "521e8f3aa429ebb5"
+    },
+    {
+        "name": "compile-path",
+        "duration": 4165916,
+        "timestamp": 95391042926,
+        "id": 6,
+        "tags": {
+            "trigger": "/"
+        },
+        "startTime": 1765386383494,
+        "traceId": "521e8f3aa429ebb5"
+    },
+    {
+        "name": "ensure-page",
+        "duration": 4167359,
+        "timestamp": 95391042207,
+        "id": 5,
+        "parentId": 3,
+        "tags": {
+            "inputPage": "/page"
+        },
+        "startTime": 1765386383493,
+        "traceId": "521e8f3aa429ebb5"
+    }
+]
+[
+    {
+        "name": "handle-request",
+        "duration": 5077866,
+        "timestamp": 95391029344,
+        "id": 4,
+        "tags": {
+            "url": "/"
+        },
+        "startTime": 1765386383481,
+        "traceId": "521e8f3aa429ebb5"
+    },
+    {
+        "name": "memory-usage",
+        "duration": 15,
+        "timestamp": 95396107385,
+        "id": 7,
+        "parentId": 4,
+        "tags": {
+            "url": "/",
+            "memory.rss": "562917376",
+            "memory.heapUsed": "64011312",
+            "memory.heapTotal": "66744320"
+        },
+        "startTime": 1765386388559,
+        "traceId": "521e8f3aa429ebb5"
+    },
+    {
+        "name": "ensure-page",
+        "duration": 1919,
+        "timestamp": 95396524730,
+        "id": 8,
+        "parentId": 3,
+        "tags": {
+            "inputPage": "/favicon.ico/route"
+        },
+        "startTime": 1765386388976,
+        "traceId": "521e8f3aa429ebb5"
+    },
+    {
+        "name": "ensure-page",
+        "duration": 693,
+        "timestamp": 95396526813,
+        "id": 9,
+        "parentId": 3,
+        "tags": {
+            "inputPage": "/favicon.ico"
+        },
+        "startTime": 1765386388978,
+        "traceId": "521e8f3aa429ebb5"
+    },
+    {
+        "name": "ensure-page",
+        "duration": 1369,
+        "timestamp": 95396537840,
+        "id": 10,
+        "parentId": 3,
+        "tags": {
+            "inputPage": "/favicon.ico/route"
+        },
+        "startTime": 1765386388989,
+        "traceId": "521e8f3aa429ebb5"
+    },
+    {
+        "name": "ensure-page",
+        "duration": 585,
+        "timestamp": 95396539374,
+        "id": 11,
+        "parentId": 3,
+        "tags": {
+            "inputPage": "/favicon.ico"
+        },
+        "startTime": 1765386388991,
+        "traceId": "521e8f3aa429ebb5"
+    },
+    {
+        "name": "client-hmr-latency",
+        "duration": 75000,
+        "timestamp": 95422149123,
+        "id": 12,
+        "parentId": 3,
+        "tags": {
+            "updatedModules": [
+                "[project]/components/auth/LoginPage.jsx [app-client]"
+            ],
+            "page": "/",
+            "isPageHidden": true
+        },
+        "startTime": 1765386414690,
+        "traceId": "521e8f3aa429ebb5"
+    },
+    {
+        "name": "ensure-page",
+        "duration": 21143,
+        "timestamp": 95422248683,
+        "id": 14,
+        "parentId": 3,
+        "tags": {
+            "inputPage": "/page"
+        },
+        "startTime": 1765386414700,
+        "traceId": "521e8f3aa429ebb5"
+    },
+    {
+        "name": "handle-request",
+        "duration": 155349,
+        "timestamp": 95422247246,
+        "id": 13,
+        "tags": {
+            "url": "/"
+        },
+        "startTime": 1765386414699,
+        "traceId": "521e8f3aa429ebb5"
+    },
+    {
+        "name": "memory-usage",
+        "duration": 8,
+        "timestamp": 95422402729,
+        "id": 15,
+        "parentId": 13,
+        "tags": {
+            "url": "/",
+            "memory.rss": "584839168",
+            "memory.heapUsed": "75167376",
+            "memory.heapTotal": "85790720"
+        },
+        "startTime": 1765386414854,
+        "traceId": "521e8f3aa429ebb5"
+    },
+    {
+        "name": "ensure-page",
+        "duration": 7629,
+        "timestamp": 95425239271,
+        "id": 17,
+        "parentId": 3,
+        "tags": {
+            "inputPage": "/page"
+        },
+        "startTime": 1765386417691,
+        "traceId": "521e8f3aa429ebb5"
+    },
+    {
+        "name": "handle-request",
+        "duration": 120700,
+        "timestamp": 95425237136,
+        "id": 16,
+        "tags": {
+            "url": "/"
+        },
+        "startTime": 1765386417688,
+        "traceId": "521e8f3aa429ebb5"
+    },
+    {
+        "name": "memory-usage",
+        "duration": 25,
+        "timestamp": 95425357994,
+        "id": 18,
+        "parentId": 16,
+        "tags": {
+            "url": "/",
+            "memory.rss": "593063936",
+            "memory.heapUsed": "82929616",
+            "memory.heapTotal": "95465472"
+        },
+        "startTime": 1765386417809,
+        "traceId": "521e8f3aa429ebb5"
+    },
+    {
+        "name": "client-hmr-latency",
+        "duration": 89000,
+        "timestamp": 95722261658,
+        "id": 22,
+        "parentId": 3,
+        "tags": {
+            "updatedModules": [
+                "[project]/components/auth/LoginPage.jsx [app-client]"
+            ],
+            "page": "/",
+            "isPageHidden": true
+        },
+        "startTime": 1765386714832,
+        "traceId": "521e8f3aa429ebb5"
+    },
+    {
+        "name": "compile-path",
+        "duration": 34812,
+        "timestamp": 95722380610,
+        "id": 21,
+        "tags": {
+            "trigger": "/"
+        },
+        "startTime": 1765386714831,
+        "traceId": "521e8f3aa429ebb5"
+    }
+]
+[
+    {
+        "name": "hot-reloader",
+        "duration": 48,
+        "timestamp": 98762920052,
+        "id": 3,
+        "tags": {
+            "version": "16.0.3"
+        },
+        "startTime": 1765389755369,
+        "traceId": "8a89159338c25fbe"
+    },
+    {
+        "name": "setup-dev-bundler",
+        "duration": 289753,
+        "timestamp": 98762729430,
+        "id": 2,
+        "parentId": 1,
+        "tags": {},
+        "startTime": 1765389755179,
+        "traceId": "8a89159338c25fbe"
+    },
+    {
+        "name": "start-dev-server",
+        "duration": 700186,
+        "timestamp": 98762471876,
+        "id": 1,
+        "tags": {
+            "cpus": "20",
+            "platform": "win32",
+            "memory.freeMem": "2202812416",
+            "memory.totalMem": "16812855296",
+            "memory.heapSizeLimit": "8455716864",
+            "memory.rss": "193671168",
+            "memory.heapTotal": "67989504",
+            "memory.heapUsed": "40100328"
+        },
+        "startTime": 1765389754921,
+        "traceId": "8a89159338c25fbe"
+    },
+    {
+        "name": "compile-path",
+        "duration": 4211783,
+        "timestamp": 98764899641,
+        "id": 6,
+        "tags": {
+            "trigger": "/"
+        },
+        "startTime": 1765389757349,
+        "traceId": "8a89159338c25fbe"
+    },
+    {
+        "name": "ensure-page",
+        "duration": 4213551,
+        "timestamp": 98764898636,
+        "id": 5,
+        "parentId": 3,
+        "tags": {
+            "inputPage": "/page"
+        },
+        "startTime": 1765389757348,
+        "traceId": "8a89159338c25fbe"
+    }
+]
+[
+    {
+        "name": "hot-reloader",
+        "duration": 50,
+        "timestamp": 100464942627,
+        "id": 3,
+        "tags": {
+            "version": "16.0.3"
+        },
+        "startTime": 1765391457387,
+        "traceId": "a330e2b93f88402f"
+    },
+    {
+        "name": "setup-dev-bundler",
+        "duration": 228211,
+        "timestamp": 100464798162,
+        "id": 2,
+        "parentId": 1,
+        "tags": {},
+        "startTime": 1765391457242,
+        "traceId": "a330e2b93f88402f"
+    },
+    {
+        "name": "start-dev-server",
+        "duration": 605531,
+        "timestamp": 100464559287,
+        "id": 1,
+        "tags": {
+            "cpus": "20",
+            "platform": "win32",
+            "memory.freeMem": "1948299264",
+            "memory.totalMem": "16812855296",
+            "memory.heapSizeLimit": "8455716864",
+            "memory.rss": "193331200",
+            "memory.heapTotal": "67727360",
+            "memory.heapUsed": "40143528"
+        },
+        "startTime": 1765391457004,
+        "traceId": "a330e2b93f88402f"
+    },
+    {
+        "name": "compile-path",
+        "duration": 4139045,
+        "timestamp": 100467804634,
+        "id": 6,
+        "tags": {
+            "trigger": "/"
+        },
+        "startTime": 1765391460249,
+        "traceId": "a330e2b93f88402f"
+    },
+    {
+        "name": "ensure-page",
+        "duration": 4140931,
+        "timestamp": 100467803463,
+        "id": 5,
+        "parentId": 3,
+        "tags": {
+            "inputPage": "/page"
+        },
+        "startTime": 1765391460248,
+        "traceId": "a330e2b93f88402f"
+    }
+]
+[
+    {
+        "name": "hot-reloader",
+        "duration": 47,
+        "timestamp": 102157784985,
+        "id": 3,
+        "tags": {
+            "version": "16.0.3"
+        },
+        "startTime": 1765393150239,
+        "traceId": "dc9de33482aaf49e"
+    },
+    {
+        "name": "setup-dev-bundler",
+        "duration": 238759,
+        "timestamp": 102157633117,
+        "id": 2,
+        "parentId": 1,
+        "tags": {},
+        "startTime": 1765393150087,
+        "traceId": "dc9de33482aaf49e"
+    },
+    {
+        "name": "start-dev-server",
+        "duration": 652499,
+        "timestamp": 102157379596,
+        "id": 1,
+        "tags": {
+            "cpus": "20",
+            "platform": "win32",
+            "memory.freeMem": "2764034048",
+            "memory.totalMem": "16812855296",
+            "memory.heapSizeLimit": "8455716864",
+            "memory.rss": "193806336",
+            "memory.heapTotal": "67727360",
+            "memory.heapUsed": "40198352"
+        },
+        "startTime": 1765393149834,
+        "traceId": "dc9de33482aaf49e"
+    },
+    {
+        "name": "compile-path",
+        "duration": 4016857,
+        "timestamp": 102161210627,
+        "id": 6,
+        "tags": {
+            "trigger": "/"
+        },
+        "startTime": 1765393153665,
+        "traceId": "dc9de33482aaf49e"
+    },
+    {
+        "name": "ensure-page",
+        "duration": 4018253,
+        "timestamp": 102161209879,
+        "id": 5,
+        "parentId": 3,
+        "tags": {
+            "inputPage": "/page"
+        },
+        "startTime": 1765393153664,
+        "traceId": "dc9de33482aaf49e"
+    }
+]
