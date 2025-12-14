@@ -62,4 +62,31 @@ public/uploads/
 ehthumbs.db
 Icon?
 
-frontend/.next/
+# Node / Backend
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# Env
+.env
+.env.*
+
+# Logs
+*.log
+
+# Build / cache
+dist/
+build/
+
+# Next.js / Frontend
+.next/
+out/
+.vercel/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Generated files
+*.map
