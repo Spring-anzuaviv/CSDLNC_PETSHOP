@@ -15,7 +15,20 @@ const app = express();
 app.use(cors());
 
 // Routes
+
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+app.use("/api/auth", authRoutes);
 app.use('/api/branches', branchRoutes);
 
+
+// Route test body parser
+app.post("/api/debug/body", (req, res) => {
+  console.log("🔍 /api/debug/body req.body =", req.body);
+  res.json({ body: req.body });
+});
+
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+app.listen(PORT, () => console.log(`Server is ruuning on ${PORT}`));
