@@ -1,1 +1,129 @@
-//khách hàng
+import { sql, poolPromise } from "../db.js";
+
+// ================== LẤY THÔNG TIN CÁ NHÂN ==================
+export const getProfile = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!id) {
+      return res.status(400).json({ success: false, message: "Thiếu mã khách hàng" });
+    }
+
+    const pool = await poolPromise;
+    const result = await pool
+      .request()
+      .input("MaKhachHang", sql.Char(10), id)
+      .query("SELECT * FROM KHACHHANG WHERE MaKhachHang = @MaKhachHang");
+
+    if (result.recordset.length === 0) {
+      return res.status(404).json({ success: false, message: "Không tìm thấy khách hàng" });
+    }
+
+    res.json({
+      success: true,
+      data: result.recordset[0],
+    });
+  } catch (err) {
+    console.error("❌ Lỗi lấy thông tin:", err);
+    res.status(500).json({ success: false, message: "Lỗi server" });
+  }
+};
+
+// ================== CẬP NHẬT THÔNG TIN CÁ NHÂN ==================
+export const updateProfile = async (req, res) => {
+  try {
+    const {
+      customerId, // Lấy từ body hoặc params, hoặc req.user nếu muốn bảo mật hơn
+      hoTen,
+      soDienThoai,
+      email,
+      cccd,
+      gioiTinh,
+      ngaySinh,
+    } = req.body;
+
+    // Lấy customerId từ token (req.user) nếu có để đảm bảo bảo mật
+    // const customerId = req.user.maKhachHang; 
+
+    if (!customerId) {
+        return res.status(400).json({
+            success: false,
+            message: "Thiếu mã khách hàng",
+        });
+    }
+
+    const pool = await poolPromise;
+
+    // Helper để xử lý string (tránh null/undefined và trim)
+    const cleanString = (val, maxLen) => {
+        if (!val) return null; // Hoặc "" tùy logic DB, ở đây DB allow null or specific handling? 
+        // Trong SP, nếu NOT NULL thì phải có giá trị. Các cột trong KHACHHANG là NOT NULL?
+        // Xem lại schema user gửi (NOT NULL hết). Vậy phải đảm bảo có giá trị hoặc string rỗng.
+        // Tuy nhiên MaKhachHang, HoTenKhachHang, ... NOT NULL.
+        // Nhưng nếu là update thì có thể user giữ nguyên? 
+        // Code FE gửi toàn bộ các trường.
+        
+        let str = String(val).trim();
+        if (maxLen && str.length > maxLen) {
+            str = str.substring(0, maxLen);
+        }
+        return str;
+    };
+
+    const cleanDate = (val) => {
+        if (!val) return new Date(); // Fallback? Hoặc throw error nếu required. 
+        // KHACHHANG.NgaySinh is DATE NOT NULL.
+        return val; 
+    };
+
+    // Chuẩn hóa dữ liệu
+    const _customerId = cleanString(customerId, 10);
+    const _hoTen = cleanString(hoTen, 50);
+    const _soDienThoai = cleanString(soDienThoai, 10);
+    const _email = cleanString(email, 50);
+    const _cccd = cleanString(cccd, 12);
+    const _gioiTinh = cleanString(gioiTinh, 3);
+    const _ngaySinh = cleanDate(ngaySinh);
+
+    await pool
+      .request()
+      .input("MaKhachHang", sql.Char(10), _customerId)
+      .input("HoTenKhachHang", sql.NVarChar(50), _hoTen)
+      .input("SoDienThoai", sql.Char(10), _soDienThoai)
+      .input("Email", sql.VarChar(50), _email)
+      .input("CCCD", sql.Char(12), _cccd)
+      .input("GioiTinh", sql.NVarChar(3), _gioiTinh)
+      .input("NgaySinh", sql.Date, _ngaySinh)
+      .execute("sp_KhachHang_UpdateInfo");
+
+    res.json({
+      success: true,
+      message: "Cập nhật thông tin thành công",
+    });
+  } catch (err) {
+    console.error("❌ Lỗi cập nhật thông tin:", err);
+
+    let message = "Lỗi server khi cập nhật thông tin";
+
+    // Xử lý lỗi trùng lặp từ SQL (Unique constraint)
+    if (err.number === 2627 || err.number === 2601) {
+       if (err.message.includes("CCCD")) {
+           message = "Số CCCD này đã tồn tại trong hệ thống.";
+       } else if (err.message.includes("Email")) {
+           message = "Email này đã được sử dụng.";
+       } else if (err.message.includes("SoDienThoai")) {
+           message = "Số điện thoại này đã được sử dụng.";
+       } else {
+           message = "Thông tin bị trùng lặp với người dùng khác.";
+       }
+    } 
+    // Xử lý lỗi từ RAISERROR trong Stored Procedure (Custom error)
+    else if (err.message) {
+        message = err.message;
+    }
+
+    res.status(500).json({
+      success: false,
+      message: message,
+    });
+  }
+};

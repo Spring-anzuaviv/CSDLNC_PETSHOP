@@ -1,5 +1,5 @@
-const sql = require("mssql");
-require("dotenv").config();
+import sql from "mssql";
+import "dotenv/config";
 
 // configuration for sql server
 const config = {
@@ -27,7 +27,4 @@ const poolPromise = new sql.ConnectionPool(config)
     throw err;
   });
 
-module.exports = {
-  sql,
-  poolPromise,
-};
+export { sql, poolPromise };

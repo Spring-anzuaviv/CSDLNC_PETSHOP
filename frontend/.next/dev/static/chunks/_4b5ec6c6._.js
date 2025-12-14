@@ -5295,22 +5295,112 @@ __turbopack_context__.s([
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/dist/compiled/react/jsx-dev-runtime.js [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/dist/compiled/react/index.js [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$components$2f$common$2f$FormField$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/components/common/FormField.jsx [app-client] (ecmascript)");
-var __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$mockData$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/lib/mockData.js [app-client] (ecmascript)");
 ;
 var _s = __turbopack_context__.k.signature();
 "use client";
 ;
 ;
-;
 function PersonalInfoUpdate({ user }) {
     _s();
-    const [formData, setFormData] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(user || __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$mockData$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["mockCustomers"][0]);
+    const getSafeDate = (dateVal)=>{
+        if (!dateVal) return "";
+        try {
+            return new Date(dateVal).toISOString().split('T')[0];
+        } catch (e) {
+            return "";
+        }
+    };
+    const [formData, setFormData] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])({
+        customerId: user?.MaKhachHang || "",
+        HoTen: user?.HoTen || "",
+        SoDienThoai: user?.SoDienThoai || "",
+        Email: user?.Email || "",
+        CCCD: user?.CCCD || "",
+        GioiTinh: user?.GioiTinh || "Nam",
+        NgaySinh: getSafeDate(user?.NgaySinh)
+    });
+    (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useEffect"])({
+        "PersonalInfoUpdate.useEffect": ()=>{
+            const fetchLatestProfile = {
+                "PersonalInfoUpdate.useEffect.fetchLatestProfile": async ()=>{
+                    if (!user?.MaKhachHang) return;
+                    try {
+                        const token = localStorage.getItem("token");
+                        const res = await fetch(`http://localhost:5000/api/customers/${user.MaKhachHang}`, {
+                            headers: {
+                                "Authorization": `Bearer ${token}`
+                            }
+                        });
+                        const data = await res.json();
+                        if (data.success && data.data) {
+                            const latestUser = data.data;
+                            setFormData({
+                                customerId: latestUser.MaKhachHang,
+                                HoTen: latestUser.HoTenKhachHang,
+                                SoDienThoai: latestUser.SoDienThoai,
+                                Email: latestUser.Email,
+                                CCCD: latestUser.CCCD,
+                                GioiTinh: latestUser.GioiTinh,
+                                NgaySinh: getSafeDate(latestUser.NgaySinh)
+                            });
+                        }
+                    } catch (error) {
+                        console.error("Failed to fetch latest profile", error);
+                    }
+                }
+            }["PersonalInfoUpdate.useEffect.fetchLatestProfile"];
+            fetchLatestProfile();
+            if (user) {
+                setFormData({
+                    "PersonalInfoUpdate.useEffect": (prev)=>({
+                            ...prev,
+                            customerId: user.MaKhachHang || prev.customerId
+                        })
+                }["PersonalInfoUpdate.useEffect"]);
+            }
+        }
+    }["PersonalInfoUpdate.useEffect"], [
+        user
+    ]);
     const [saved, setSaved] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(false);
-    const handleUpdate = (e)=>{
+    const [error, setError] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(null);
+    const [loading, setLoading] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(false);
+    const handleUpdate = async (e)=>{
         e.preventDefault();
-        console.log("[Customer] Updating personal info:", formData);
-        setSaved(true);
-        setTimeout(()=>setSaved(false), 3000);
+        setLoading(true);
+        setError(null);
+        setSaved(false);
+        try {
+            const token = localStorage.getItem("token");
+            const res = await fetch("http://localhost:5000/api/customers/profile", {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    customerId: formData.customerId,
+                    hoTen: formData.HoTen,
+                    soDienThoai: formData.SoDienThoai,
+                    email: formData.Email,
+                    cccd: formData.CCCD,
+                    gioiTinh: formData.GioiTinh,
+                    ngaySinh: formData.NgaySinh
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.message || "Có lỗi xảy ra");
+            }
+            console.log("[Customer] Updated info success:", data);
+            setSaved(true);
+            setTimeout(()=>setSaved(false), 3000);
+        } catch (err) {
+            console.error("[Customer] Update error:", err);
+            setError(err.message);
+        } finally{
+            setLoading(false);
+        }
     };
     return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
         className: "space-y-6",
@@ -5323,21 +5413,32 @@ function PersonalInfoUpdate({ user }) {
                         children: "Cập nhật thông tin cá nhân"
                     }, void 0, false, {
                         fileName: "[project]/components/customer/PersonalInfoUpdate.jsx",
-                        lineNumber: 20,
+                        lineNumber: 114,
                         columnNumber: 9
                     }, this),
                     saved && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                         className: "text-success font-semibold",
-                        children: "✓ Đã lưu"
+                        children: "✓ Đã lưu thành công"
                     }, void 0, false, {
                         fileName: "[project]/components/customer/PersonalInfoUpdate.jsx",
-                        lineNumber: 21,
+                        lineNumber: 115,
+                        columnNumber: 19
+                    }, this),
+                    error && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
+                        className: "text-destructive font-semibold",
+                        children: [
+                            "❌ ",
+                            error
+                        ]
+                    }, void 0, true, {
+                        fileName: "[project]/components/customer/PersonalInfoUpdate.jsx",
+                        lineNumber: 116,
                         columnNumber: 19
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/components/customer/PersonalInfoUpdate.jsx",
-                lineNumber: 19,
+                lineNumber: 113,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("form", {
@@ -5356,10 +5457,11 @@ function PersonalInfoUpdate({ user }) {
                                         HoTen: e.target.value
                                     }),
                                 placeholder: "Nhập họ tên",
-                                required: true
+                                required: true,
+                                disabled: loading
                             }, void 0, false, {
                                 fileName: "[project]/components/customer/PersonalInfoUpdate.jsx",
-                                lineNumber: 26,
+                                lineNumber: 121,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$common$2f$FormField$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -5385,10 +5487,11 @@ function PersonalInfoUpdate({ user }) {
                                         label: "Khác"
                                     }
                                 ],
-                                required: true
+                                required: true,
+                                disabled: loading
                             }, void 0, false, {
                                 fileName: "[project]/components/customer/PersonalInfoUpdate.jsx",
-                                lineNumber: 34,
+                                lineNumber: 130,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$common$2f$FormField$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -5400,10 +5503,11 @@ function PersonalInfoUpdate({ user }) {
                                         ...formData,
                                         NgaySinh: e.target.value
                                     }),
-                                required: true
+                                required: true,
+                                disabled: loading
                             }, void 0, false, {
                                 fileName: "[project]/components/customer/PersonalInfoUpdate.jsx",
-                                lineNumber: 47,
+                                lineNumber: 144,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$common$2f$FormField$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -5415,10 +5519,11 @@ function PersonalInfoUpdate({ user }) {
                                         SoDienThoai: e.target.value
                                     }),
                                 placeholder: "Nhập số điện thoại",
-                                required: true
+                                required: true,
+                                disabled: loading
                             }, void 0, false, {
                                 fileName: "[project]/components/customer/PersonalInfoUpdate.jsx",
-                                lineNumber: 55,
+                                lineNumber: 153,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$common$2f$FormField$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -5431,10 +5536,11 @@ function PersonalInfoUpdate({ user }) {
                                         Email: e.target.value
                                     }),
                                 placeholder: "Nhập email",
-                                required: true
+                                required: true,
+                                disabled: loading
                             }, void 0, false, {
                                 fileName: "[project]/components/customer/PersonalInfoUpdate.jsx",
-                                lineNumber: 63,
+                                lineNumber: 162,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$common$2f$FormField$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -5446,16 +5552,17 @@ function PersonalInfoUpdate({ user }) {
                                         CCCD: e.target.value
                                     }),
                                 placeholder: "Nhập CCCD",
-                                required: true
+                                required: true,
+                                disabled: loading
                             }, void 0, false, {
                                 fileName: "[project]/components/customer/PersonalInfoUpdate.jsx",
-                                lineNumber: 72,
+                                lineNumber: 172,
                                 columnNumber: 11
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/customer/PersonalInfoUpdate.jsx",
-                        lineNumber: 25,
+                        lineNumber: 120,
                         columnNumber: 9
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -5463,42 +5570,44 @@ function PersonalInfoUpdate({ user }) {
                         children: [
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
                                 type: "submit",
-                                className: "flex-1 py-2 bg-success text-white rounded-lg hover:bg-green-600 transition font-medium",
-                                children: "Lưu thay đổi"
+                                disabled: loading,
+                                className: `flex-1 py-2 text-white rounded-lg transition font-medium ${loading ? 'bg-gray-400 cursor-not-allowed' : 'bg-success hover:bg-green-600'}`,
+                                children: loading ? "Đang lưu..." : "Lưu thay đổi"
                             }, void 0, false, {
                                 fileName: "[project]/components/customer/PersonalInfoUpdate.jsx",
-                                lineNumber: 83,
+                                lineNumber: 184,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
                                 type: "button",
+                                disabled: loading,
                                 className: "flex-1 py-2 bg-muted text-foreground rounded-lg hover:opacity-80 transition font-medium",
                                 children: "Hủy"
                             }, void 0, false, {
                                 fileName: "[project]/components/customer/PersonalInfoUpdate.jsx",
-                                lineNumber: 89,
+                                lineNumber: 191,
                                 columnNumber: 11
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/customer/PersonalInfoUpdate.jsx",
-                        lineNumber: 82,
+                        lineNumber: 183,
                         columnNumber: 9
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/components/customer/PersonalInfoUpdate.jsx",
-                lineNumber: 24,
+                lineNumber: 119,
                 columnNumber: 7
             }, this)
         ]
     }, void 0, true, {
         fileName: "[project]/components/customer/PersonalInfoUpdate.jsx",
-        lineNumber: 18,
+        lineNumber: 112,
         columnNumber: 5
     }, this);
 }
-_s(PersonalInfoUpdate, "y1CdbCtxrqmNseugxjm8RIA85ts=");
+_s(PersonalInfoUpdate, "2+oeE21BpvU1LWNzgGQr7+y/u4c=");
 _c = PersonalInfoUpdate;
 var _c;
 __turbopack_context__.k.register(_c, "PersonalInfoUpdate");

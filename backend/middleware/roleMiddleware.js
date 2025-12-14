@@ -1,6 +1,6 @@
 //kiểm tra quyền
 // middleware/roleMiddleware.js
-module.exports = (...allowedRoles) => {
+export default (...allowedRoles) => {
   return (req, res, next) => {
     if (!req.user) {
       return res.status(401).json({

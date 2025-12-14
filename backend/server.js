@@ -1,46 +1,9 @@
-// require("dotenv").config();
-// const express = require("express");
-// const bodyParser = require("body-parser");
-// const cors = require("cors");
-// const { sql, poolPromise } = require("./db.js");
-// const authRoutes = require("./routes/authRoutes");
-
-// const app = express();
-// //app.use(bodyParser.json());
-// app.use(express.json());
-// app.use(express.urlencoded({ extended: true }));
-// app.use(cors());
-
-// app.use("/api/auth", authRoutes);
-
-// const PORT = process.env.PORT || 5000;
-// app.listen(PORT, () => console.log(`Server is ruuning on ${PORT}`));
-
-// app.get("/api/employees", async (req, res) => {
-//   try {
-//     const pool = await poolPromise;
-//     const result = await pool.request().query("SELECT 1");
-//     console.log(result);
-
-//     res.status(200).json({
-//       success: true,
-//       empData: result.recordset,
-//     });
-//   } catch (error) {
-//     console.log("Error", error);
-//     res.status(500).json({
-//       success: false,
-//       message: "Server error, try again",
-//       error: error.message,
-//     });
-//   }
-// });
-// server.js
-require("dotenv").config();
-const express = require("express");
-const cors = require("cors");
-const { sql, poolPromise } = require("./db");
-const authRoutes = require("./routes/authRoutes");
+import "dotenv/config";
+import express from "express";
+import cors from "cors";
+import { sql, poolPromise } from "./db.js";
+import authRoutes from "./routes/authRoutes.js";
+import customerRoutes from "./routes/customerRoutes.js";
 
 const app = express();
 
@@ -54,6 +17,7 @@ app.use(express.urlencoded({ extended: true }));
 
 // ===== ROUTES =====
 app.use("/api/auth", authRoutes);
+app.use("/api/customers", customerRoutes);
 
 // Route test DB
 app.get("/api/employees", async (req, res) => {
