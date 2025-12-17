@@ -11,6 +11,8 @@ export default function PetsList() {
   const [searchTerm, setSearchTerm] = useState("")
   const [suggestions, setSuggestions] = useState([])
   const [showSuggestions, setShowSuggestions] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const [error, setError] = useState(null)
   const searchWrapperRef = useRef(null)
 
   const [formData, setFormData] = useState({
@@ -136,27 +138,55 @@ export default function PetsList() {
     fetchPets(pet.TenThuCung)
   }
 
-  const handleAddPet = (e) => {
+  const handleAddPet = async (e) => {
     e.preventDefault()
-    // TODO: Implement API call to add pet
-    console.log("[Customer] Adding new pet:", formData)
+    setSaved(false)
+    setError(null)
 
-    // For now just local update to show UI feedback
-    const newPet = {
-      ID_ThuCung: pets.length + 1,
-      ...formData,
-      ID_KhachHang: 1,
+    try {
+      const userStr = localStorage.getItem("user")
+      if (!userStr) return
+      const user = JSON.parse(userStr)
+      const customerId = user.MaKhachHang || user.id
+
+      if (!customerId) {
+        setError("Lỗi: Không tìm thấy thông tin khách hàng")
+        return
+      }
+
+      const res = await fetch(`http://localhost:5000/api/customers/${customerId}/pets`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${localStorage.getItem("token")}`
+        },
+        body: JSON.stringify(formData)
+      })
+
+      const data = await res.json()
+      if (data.success) {
+        setSaved(true)
+        setShowForm(false)
+        // Reset form
+        setFormData({
+          TenThuCung: "",
+          Loai: "",
+          Giong: "",
+          NgaySinh: "",
+          GioiTinh: "",
+          TinhTrangSucKhoe: "",
+        })
+        // Refresh list
+        fetchPets(searchTerm)
+        setTimeout(() => setSaved(false), 3000)
+      } else {
+        setError(data.message || "Thêm thú cưng thất bại")
+      }
+
+    } catch (error) {
+      console.error("Failed to add pet:", error)
+      setError("Lỗi hệ thống khi thêm thú cưng")
     }
-    setPets([...pets, newPet])
-    setFormData({
-      TenThuCung: "",
-      Loai: "",
-      Giong: "",
-      NgaySinh: "",
-      GioiTinh: "",
-      TinhTrangSucKhoe: "",
-    })
-    setShowForm(false)
   }
 
   const columns = [
@@ -171,7 +201,11 @@ export default function PetsList() {
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold text-foreground">Danh sách thú cưng</h2>
+        <div className="flex items-center gap-4">
+          <h2 className="text-2xl font-bold text-foreground">Danh sách thú cưng</h2>
+          {saved && <span className="text-success font-semibold animate-fade-in">✓ Thêm thành công</span>}
+          {error && <span className="text-destructive font-semibold animate-fade-in">❌ {error}</span>}
+        </div>
         <button
           onClick={() => setShowForm(!showForm)}
           className="px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark transition"
@@ -208,7 +242,7 @@ export default function PetsList() {
             <ul className="py-1">
               {suggestions.map((pet) => (
                 <li
-                  key={pet.ID_ThuCung}
+                  key={pet.MaThuCung}
                   onClick={() => handleSuggestionClick(pet)}
                   className="px-4 py-2 hover:bg-gray-100 cursor-pointer flex flex-col border-b last:border-b-0 border-gray-100"
                 >

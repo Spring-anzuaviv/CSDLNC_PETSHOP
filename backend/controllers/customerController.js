@@ -207,3 +207,40 @@ export const getPetSuggestionsByCustomer = async (req, res) => {
     res.status(500).json({ success: false, message: "Lỗi server" });
   }
 };
+
+// ================== THÊM THÚ CƯNG ==================
+export const addPet = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { TenThuCung, Loai, Giong, NgaySinh, GioiTinh, TinhTrangSucKhoe } = req.body;
+
+    if (!id) {
+        return res.status(400).json({ success: false, message: "Thiếu mã khách hàng" });
+    }
+    if (!TenThuCung || !Loai || !GioiTinh) { // Validate required fields
+        return res.status(400).json({ success: false, message: "Vui lòng nhập đầy đủ thông tin bắt buộc" });
+    }
+
+    const pool = await poolPromise;
+    
+    // Thực thi Stored Procedure
+    await pool.request()
+        .input("MaKhachHang", sql.Char(10), id)
+        .input("TenThuCung", sql.NVarChar(50), TenThuCung)
+        .input("Loai", sql.NVarChar(20), Loai)
+        .input("Giong", sql.NVarChar(50), Giong)
+        .input("NgaySinh", sql.Date, NgaySinh)
+        .input("GioiTinh", sql.NVarChar(10), GioiTinh)
+        .input("TinhTrangSucKhoe", sql.NVarChar(50), TinhTrangSucKhoe)
+        .execute("sp_AddPet");
+
+    res.json({
+        success: true,
+        message: "Thêm thú cưng thành công",
+    });
+
+  } catch (err) {
+    console.error("❌ Lỗi thêm thú cưng:", err);
+    res.status(500).json({ success: false, message: "Lỗi server khi thêm thú cưng" });
+  }
+};

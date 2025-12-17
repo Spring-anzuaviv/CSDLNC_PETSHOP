@@ -972,6 +972,8 @@ function PetsList() {
     /* State for Search & Suggestions */ const [searchTerm, setSearchTerm] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])("");
     const [suggestions, setSuggestions] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])([]);
     const [showSuggestions, setShowSuggestions] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(false);
+    const [saved, setSaved] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(false);
+    const [error, setError] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(null);
     const searchWrapperRef = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])(null);
     const [formData, setFormData] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])({
         TenThuCung: "",
@@ -1090,29 +1092,50 @@ function PetsList() {
         // Let's auto submit for better UX
         fetchPets(pet.TenThuCung);
     };
-    const handleAddPet = (e)=>{
+    const handleAddPet = async (e)=>{
         e.preventDefault();
-        // TODO: Implement API call to add pet
-        console.log("[Customer] Adding new pet:", formData);
-        // For now just local update to show UI feedback
-        const newPet = {
-            ID_ThuCung: pets.length + 1,
-            ...formData,
-            ID_KhachHang: 1
-        };
-        setPets([
-            ...pets,
-            newPet
-        ]);
-        setFormData({
-            TenThuCung: "",
-            Loai: "",
-            Giong: "",
-            NgaySinh: "",
-            GioiTinh: "",
-            TinhTrangSucKhoe: ""
-        });
-        setShowForm(false);
+        setSaved(false);
+        setError(null);
+        try {
+            const userStr = localStorage.getItem("user");
+            if (!userStr) return;
+            const user = JSON.parse(userStr);
+            const customerId = user.MaKhachHang || user.id;
+            if (!customerId) {
+                setError("Lỗi: Không tìm thấy thông tin khách hàng");
+                return;
+            }
+            const res = await fetch(`http://localhost:5000/api/customers/${customerId}/pets`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${localStorage.getItem("token")}`
+                },
+                body: JSON.stringify(formData)
+            });
+            const data = await res.json();
+            if (data.success) {
+                setSaved(true);
+                setShowForm(false);
+                // Reset form
+                setFormData({
+                    TenThuCung: "",
+                    Loai: "",
+                    Giong: "",
+                    NgaySinh: "",
+                    GioiTinh: "",
+                    TinhTrangSucKhoe: ""
+                });
+                // Refresh list
+                fetchPets(searchTerm);
+                setTimeout(()=>setSaved(false), 3000);
+            } else {
+                setError(data.message || "Thêm thú cưng thất bại");
+            }
+        } catch (error) {
+            console.error("Failed to add pet:", error);
+            setError("Lỗi hệ thống khi thêm thú cưng");
+        }
     };
     const columns = [
         {
@@ -1146,12 +1169,40 @@ function PetsList() {
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                 className: "flex justify-between items-center",
                 children: [
-                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("h2", {
-                        className: "text-2xl font-bold text-foreground",
-                        children: "Danh sách thú cưng"
-                    }, void 0, false, {
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+                        className: "flex items-center gap-4",
+                        children: [
+                            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("h2", {
+                                className: "text-2xl font-bold text-foreground",
+                                children: "Danh sách thú cưng"
+                            }, void 0, false, {
+                                fileName: "[project]/components/customer/PetsList.jsx",
+                                lineNumber: 205,
+                                columnNumber: 11
+                            }, this),
+                            saved && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
+                                className: "text-success font-semibold animate-fade-in",
+                                children: "✓ Thêm thành công"
+                            }, void 0, false, {
+                                fileName: "[project]/components/customer/PetsList.jsx",
+                                lineNumber: 206,
+                                columnNumber: 21
+                            }, this),
+                            error && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
+                                className: "text-destructive font-semibold animate-fade-in",
+                                children: [
+                                    "❌ ",
+                                    error
+                                ]
+                            }, void 0, true, {
+                                fileName: "[project]/components/customer/PetsList.jsx",
+                                lineNumber: 207,
+                                columnNumber: 21
+                            }, this)
+                        ]
+                    }, void 0, true, {
                         fileName: "[project]/components/customer/PetsList.jsx",
-                        lineNumber: 174,
+                        lineNumber: 204,
                         columnNumber: 9
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -1160,13 +1211,13 @@ function PetsList() {
                         children: showForm ? "❌ Hủy" : "➕ Thêm thú cưng"
                     }, void 0, false, {
                         fileName: "[project]/components/customer/PetsList.jsx",
-                        lineNumber: 175,
+                        lineNumber: 209,
                         columnNumber: 9
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/components/customer/PetsList.jsx",
-                lineNumber: 173,
+                lineNumber: 203,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1188,7 +1239,7 @@ function PetsList() {
                                 className: "w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                             }, void 0, false, {
                                 fileName: "[project]/components/customer/PetsList.jsx",
-                                lineNumber: 187,
+                                lineNumber: 221,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -1197,13 +1248,13 @@ function PetsList() {
                                 children: "Tìm"
                             }, void 0, false, {
                                 fileName: "[project]/components/customer/PetsList.jsx",
-                                lineNumber: 197,
+                                lineNumber: 231,
                                 columnNumber: 11
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/customer/PetsList.jsx",
-                        lineNumber: 186,
+                        lineNumber: 220,
                         columnNumber: 9
                     }, this),
                     showSuggestions && suggestions.length > 0 && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1219,7 +1270,7 @@ function PetsList() {
                                             children: pet.TenThuCung
                                         }, void 0, false, {
                                             fileName: "[project]/components/customer/PetsList.jsx",
-                                            lineNumber: 215,
+                                            lineNumber: 249,
                                             columnNumber: 19
                                         }, this),
                                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -1233,29 +1284,29 @@ function PetsList() {
                                             ]
                                         }, void 0, true, {
                                             fileName: "[project]/components/customer/PetsList.jsx",
-                                            lineNumber: 216,
+                                            lineNumber: 250,
                                             columnNumber: 19
                                         }, this)
                                     ]
-                                }, pet.ID_ThuCung, true, {
+                                }, pet.MaThuCung, true, {
                                     fileName: "[project]/components/customer/PetsList.jsx",
-                                    lineNumber: 210,
+                                    lineNumber: 244,
                                     columnNumber: 17
                                 }, this))
                         }, void 0, false, {
                             fileName: "[project]/components/customer/PetsList.jsx",
-                            lineNumber: 208,
+                            lineNumber: 242,
                             columnNumber: 13
                         }, this)
                     }, void 0, false, {
                         fileName: "[project]/components/customer/PetsList.jsx",
-                        lineNumber: 207,
+                        lineNumber: 241,
                         columnNumber: 11
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/components/customer/PetsList.jsx",
-                lineNumber: 185,
+                lineNumber: 219,
                 columnNumber: 7
             }, this),
             showForm && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1266,7 +1317,7 @@ function PetsList() {
                         children: "Thêm thú cưng mới"
                     }, void 0, false, {
                         fileName: "[project]/components/customer/PetsList.jsx",
-                        lineNumber: 228,
+                        lineNumber: 262,
                         columnNumber: 11
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("form", {
@@ -1285,7 +1336,7 @@ function PetsList() {
                                 required: true
                             }, void 0, false, {
                                 fileName: "[project]/components/customer/PetsList.jsx",
-                                lineNumber: 230,
+                                lineNumber: 264,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$common$2f$FormField$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -1318,7 +1369,7 @@ function PetsList() {
                                 required: true
                             }, void 0, false, {
                                 fileName: "[project]/components/customer/PetsList.jsx",
-                                lineNumber: 238,
+                                lineNumber: 272,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$common$2f$FormField$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -1332,7 +1383,7 @@ function PetsList() {
                                 placeholder: "Nhập giống"
                             }, void 0, false, {
                                 fileName: "[project]/components/customer/PetsList.jsx",
-                                lineNumber: 252,
+                                lineNumber: 286,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$common$2f$FormField$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -1347,7 +1398,7 @@ function PetsList() {
                                 required: true
                             }, void 0, false, {
                                 fileName: "[project]/components/customer/PetsList.jsx",
-                                lineNumber: 259,
+                                lineNumber: 293,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$common$2f$FormField$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -1372,7 +1423,7 @@ function PetsList() {
                                 required: true
                             }, void 0, false, {
                                 fileName: "[project]/components/customer/PetsList.jsx",
-                                lineNumber: 267,
+                                lineNumber: 301,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$common$2f$FormField$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -1401,7 +1452,7 @@ function PetsList() {
                                 required: true
                             }, void 0, false, {
                                 fileName: "[project]/components/customer/PetsList.jsx",
-                                lineNumber: 279,
+                                lineNumber: 313,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1413,7 +1464,7 @@ function PetsList() {
                                         children: "Lưu"
                                     }, void 0, false, {
                                         fileName: "[project]/components/customer/PetsList.jsx",
-                                        lineNumber: 293,
+                                        lineNumber: 327,
                                         columnNumber: 15
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -1423,25 +1474,25 @@ function PetsList() {
                                         children: "Hủy"
                                     }, void 0, false, {
                                         fileName: "[project]/components/customer/PetsList.jsx",
-                                        lineNumber: 299,
+                                        lineNumber: 333,
                                         columnNumber: 15
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/components/customer/PetsList.jsx",
-                                lineNumber: 292,
+                                lineNumber: 326,
                                 columnNumber: 13
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/customer/PetsList.jsx",
-                        lineNumber: 229,
+                        lineNumber: 263,
                         columnNumber: 11
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/components/customer/PetsList.jsx",
-                lineNumber: 227,
+                lineNumber: 261,
                 columnNumber: 9
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$common$2f$DataTable$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -1453,17 +1504,17 @@ function PetsList() {
                 loading: loading
             }, void 0, false, {
                 fileName: "[project]/components/customer/PetsList.jsx",
-                lineNumber: 311,
+                lineNumber: 345,
                 columnNumber: 7
             }, this)
         ]
     }, void 0, true, {
         fileName: "[project]/components/customer/PetsList.jsx",
-        lineNumber: 172,
+        lineNumber: 202,
         columnNumber: 5
     }, this);
 }
-_s(PetsList, "AxDXeIxqCHE7O7GmhfOHBE3R6i4=");
+_s(PetsList, "aBOf3Q30JbmHyMSbO6VOvc+FHog=");
 _c = PetsList;
 var _c;
 __turbopack_context__.k.register(_c, "PetsList");
