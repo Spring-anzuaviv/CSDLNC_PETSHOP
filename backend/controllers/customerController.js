@@ -127,3 +127,83 @@ export const updateProfile = async (req, res) => {
     });
   }
 };
+
+// ================== LẤY DANH SÁCH THÚ CƯNG ==================
+export const getPetsByCustomer = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { search } = req.query; // Nhận tham số search từ query string
+
+    if (!id) {
+      return res.status(400).json({ success: false, message: "Thiếu mã khách hàng" });
+    }
+
+    const pool = await poolPromise;
+    const result = await pool
+      .request()
+      .input("MaKhachHang", sql.Char(10), id)
+      .input("SearchTerm", sql.NVarChar(100), search || null) // Truyền vào SP
+      .execute("sp_GetPetsByCustomer");
+
+    res.json({
+      success: true,
+      data: result.recordset,
+    });
+  } catch (err) {
+    console.error("❌ Lỗi lấy danh sách thú cưng:", err);
+    res.status(500).json({ success: false, message: "Lỗi server" });
+  }
+};
+
+// ================== GỢI Ý TÌM KIẾM THÚ CƯNG (AUTOCOMPLETE) ==================
+export const getPetSuggestionsByCustomer = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { search, limit = 8 } = req.query;
+
+    if (!id) {
+      return res.status(400).json({ success: false, message: "Thiếu mã khách hàng" });
+    }
+
+    // Nếu search rỗng, trả về mảng rỗng ngay
+    if (!search || !search.trim()) {
+      return res.json({ success: true, data: [] });
+    }
+
+    const pool = await poolPromise;
+    const _limit = parseInt(limit) || 8;
+    const _search = search.trim();
+
+    // Query trực tiếp để tối ưu cho suggest, không cần SP phức tạp
+    // Chỉ lấy các trường cần thiết để hiển thị gợi ý
+    const query = `
+      SELECT TOP (@Limit) 
+        MaThuCung, 
+        TenThuCung, 
+        Loai, 
+        Giong, 
+        NgaySinh, 
+        GioiTinh, 
+        TinhTrangSucKhoe 
+      FROM THUCUNG 
+      WHERE MaKhachHang = @MaKhachHang 
+        AND TenThuCung LIKE N'%' + @SearchTerm + N'%'
+      ORDER BY TenThuCung
+    `;
+
+    const result = await pool
+      .request()
+      .input("MaKhachHang", sql.Char(10), id)
+      .input("Limit", sql.Int, _limit)
+      .input("SearchTerm", sql.NVarChar(100), _search)
+      .query(query);
+
+    res.json({
+      success: true,
+      data: result.recordset,
+    });
+  } catch (err) {
+    console.error("❌ Lỗi gợi ý thú cưng:", err);
+    res.status(500).json({ success: false, message: "Lỗi server" });
+  }
+};

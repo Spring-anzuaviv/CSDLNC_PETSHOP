@@ -6,5 +6,7 @@ const router = express.Router();
 
 router.get("/:id", authMiddleware, customerController.getProfile);
 router.put("/profile", authMiddleware, customerController.updateProfile);
+router.get("/:id/pets/suggest", authMiddleware, customerController.getPetSuggestionsByCustomer);
+router.get("/:id/pets", authMiddleware, customerController.getPetsByCustomer);
 
 export default router;

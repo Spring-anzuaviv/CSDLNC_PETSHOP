@@ -55,3 +55,12 @@ export function validatePhoneNumber(phone) {
 export function generateId() {
   return Math.floor(Math.random() * 1000000)
 }
+
+export function removeAccents(str) {
+  if (!str) return ""
+  return str
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+}

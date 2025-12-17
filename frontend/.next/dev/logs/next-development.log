@@ -1,28 +1,9 @@
-[00:00:01.803] Server  LOG      ✓ Ready in 1168ms
-[00:00:06.910] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:00:06.948] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:00:35.570] Browser LOG     [Auth] Đang gọi API login... {"username":"CUS0000001"}
-[00:00:35.854] Browser LOG     [Auth] Login thành công, user = {"CCCD":"123456789101","Email":"cus01@example.com","HoTen":"Mai Xuân","HoTenKhachHang":"Mai Xuân","MaChiNhanh":null,"MaKhachHang":"KH00000001","MaNhanVien":null,"NV_HoTen":null,"SoDienThoai":"0786848701","TenDangNhap":"CUS0000001","role":"customer","username":"CUS0000001"}
-[00:00:35.854] Browser LOG     [App] User logged in: {"CCCD":"123456789101","Email":"cus01@example.com","HoTen":"Mai Xuân","HoTenKhachHang":"Mai Xuân","MaChiNhanh":null,"MaKhachHang":"KH00000001","MaNhanVien":null,"NV_HoTen":null,"SoDienThoai":"0786848701","TenDangNhap":"CUS0000001","role":"customer","username":"CUS0000001"}
-[00:01:42.169] Browser LOG     [Customer] Updated info success: {"message":"Cập nhật thông tin thành công","success":true}
-[00:09:36.889] Server  LOG      ✓ Compiled in 344ms
-[00:09:46.214] Server  LOG      ✓ Compiled in 199ms
-[00:09:57.079] Browser LOG     [Customer] Updated info success: {"message":"Cập nhật thông tin thành công","success":true}
-[00:13:16.355] Server  LOG      ✓ Compiled in 62ms
-[00:17:33.819] Server  LOG      ✓ Compiled in 50ms
-[00:18:31.373] Browser LOG     [App] User logged out
-[00:18:39.784] Browser LOG     [Auth] Đang gọi API login... {"username":"CUS0000002"}
-[00:18:39.907] Browser LOG     [Auth] Login thành công, user = {"CCCD":"000000000002","Email":"cus02@example.com","HoTen":"Khách hàng 02","HoTenKhachHang":"Khách hàng 02","MaChiNhanh":null,"MaKhachHang":"KH00000002","MaNhanVien":null,"NV_HoTen":null,"SoDienThoai":"0900000002","TenDangNhap":"CUS0000002","role":"customer","username":"CUS0000002"}
-[00:18:39.907] Browser LOG     [App] User logged in: {"CCCD":"000000000002","Email":"cus02@example.com","HoTen":"Khách hàng 02","HoTenKhachHang":"Khách hàng 02","MaChiNhanh":null,"MaKhachHang":"KH00000002","MaNhanVien":null,"NV_HoTen":null,"SoDienThoai":"0900000002","TenDangNhap":"CUS0000002","role":"customer","username":"CUS0000002"}
-[00:19:25.115] Browser ERROR   [Customer] Update error: {}
-[00:19:31.625] Browser ERROR   [Customer] Update error: {}
-[00:19:52.263] Browser LOG     [Customer] Updated info success: {"message":"Cập nhật thông tin thành công","success":true}
-[00:20:40.423] Server  LOG      ✓ Compiled in 50ms
-[00:20:45.303] Browser ERROR   [Customer] Update error: {}
-[00:28:20.580] Browser ERROR   [Customer] Update error: {}
-[00:28:31.443] Browser LOG     [App] User logged out
-[00:29:22.673] Browser LOG     [Auth] Đang gọi API login... {"username":"CUS0000002"}
-[00:29:22.807] Browser LOG     [Auth] Login thành công, user = {"CCCD":"123456789102","Email":"mx1501@example.com","HoTen":"Spring","HoTenKhachHang":"Spring","MaChiNhanh":null,"MaKhachHang":"KH00000002","MaNhanVien":null,"NV_HoTen":null,"SoDienThoai":"0786848702","TenDangNhap":"CUS0000002","role":"customer","username":"CUS0000002"}
-[00:29:22.807] Browser LOG     [App] User logged in: {"CCCD":"123456789102","Email":"mx1501@example.com","HoTen":"Spring","HoTenKhachHang":"Spring","MaChiNhanh":null,"MaKhachHang":"KH00000002","MaNhanVien":null,"NV_HoTen":null,"SoDienThoai":"0786848702","TenDangNhap":"CUS0000002","role":"customer","username":"CUS0000002"}
-[00:29:29.848] Browser ERROR   [Customer] Update error: {}
-[00:29:33.252] Browser LOG     [Customer] Updated info success: {"message":"Cập nhật thông tin thành công","success":true}
+[00:00:00.700] Server  LOG      ✓ Ready in 433ms
+[00:00:05.419] Server  LOG      ○ Compiling / ...
+[00:00:07.821] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:00:15.380] Browser LOG     [Auth] Đang gọi API login... {"username":"CUS0000001"}
+[00:00:15.581] Browser LOG     [Auth] Login thành công, user = {"CCCD":"123456789101","Email":"spring@example.com","HoTen":"Mai Xuân","HoTenKhachHang":"Mai Xuân","MaChiNhanh":null,"MaKhachHang":"KH00000001","MaNhanVien":null,"NV_HoTen":null,"SoDienThoai":"0786848701","TenDangNhap":"CUS0000001","role":"customer","username":"CUS0000001"}
+[00:00:15.581] Browser LOG     [App] User logged in: {"CCCD":"123456789101","Email":"spring@example.com","HoTen":"Mai Xuân","HoTenKhachHang":"Mai Xuân","MaChiNhanh":null,"MaKhachHang":"KH00000001","MaNhanVien":null,"NV_HoTen":null,"SoDienThoai":"0786848701","TenDangNhap":"CUS0000001","role":"customer","username":"CUS0000001"}
+[00:00:19.619] Browser ERROR   Each child in a list should have a unique "key" prop.%s%s See https://react.dev/link/warning-keys for more information. 
+
+Check the render method of `PetsList`. 
