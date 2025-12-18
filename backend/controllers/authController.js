@@ -108,6 +108,9 @@ export const login = async (req, res) => {
       MaChiNhanh: dbUser.MaChiNhanh,
       Email: dbUser.Email,
       SoDienThoai: dbUser.SoDienThoai,
+      CCCD: dbUser.CCCD,
+      GioiTinh: dbUser.GioiTinh,
+      NgaySinh: dbUser.NgaySinh,
     };
 
     return res.json({
