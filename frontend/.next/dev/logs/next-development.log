@@ -1,8 +1,9 @@
-[00:00:02.576] Server  LOG      ✓ Ready in 1757ms
-[00:00:09.013] Server  LOG      ○ Compiling / ...
-[00:00:13.705] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:00:17.803] Browser LOG     [Auth] Đang gọi API login... {"username":"CUS0000004"}
-[00:00:18.111] Browser LOG     [Auth] Login thành công, user = {"CCCD":"000000000004","Email":"cus04@example.com","HoTen":"Khách hàng 04","HoTenKhachHang":"Khách hàng 04","MaChiNhanh":null,"MaKhachHang":"KH00000004","MaNhanVien":null,"NV_HoTen":null,"SoDienThoai":"0900000004","TenDangNhap":"CUS0000004","role":"customer","username":"CUS0000004"}
-[00:00:18.111] Browser LOG     [App] User logged in: {"CCCD":"000000000004","Email":"cus04@example.com","HoTen":"Khách hàng 04","HoTenKhachHang":"Khách hàng 04","MaChiNhanh":null,"MaKhachHang":"KH00000004","MaNhanVien":null,"NV_HoTen":null,"SoDienThoai":"0900000004","TenDangNhap":"CUS0000004","role":"customer","username":"CUS0000004"}
-[00:00:58.459] Browser LOG     [Customer] Updated info success: {"message":"Cập nhật thông tin thành công","success":true}
-[00:01:28.410] Browser LOG     [Customer] Updated info success: {"message":"Cập nhật thông tin thành công","success":true}
+[00:00:00.768] Server  LOG      ✓ Ready in 504ms
+[00:00:04.296] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:00:11.341] Browser LOG     [Auth] Đang gọi API login... {"username":"CUS0000005"}
+[00:00:11.546] Browser LOG     [Auth] Login thành công, user = {"CCCD":"123456789105","Email":"dinhmy@example.com","HoTen":"Đình My","HoTenKhachHang":"Đình My","MaChiNhanh":null,"MaKhachHang":"KH00000005","MaNhanVien":null,"NV_HoTen":null,"SoDienThoai":"0786848705","TenDangNhap":"CUS0000005","role":"customer","username":"CUS0000005"}
+[00:00:11.546] Browser LOG     [App] User logged in: {"CCCD":"123456789105","Email":"dinhmy@example.com","HoTen":"Đình My","HoTenKhachHang":"Đình My","MaChiNhanh":null,"MaKhachHang":"KH00000005","MaNhanVien":null,"NV_HoTen":null,"SoDienThoai":"0786848705","TenDangNhap":"CUS0000005","role":"customer","username":"CUS0000005"}
+[00:00:19.771] Browser ERROR   A component is changing an uncontrolled input to be controlled. This is likely caused by the value changing from undefined to a defined value, which should not happen. Decide between using a controlled or uncontrolled input element for the lifetime of the component. More info: https://react.dev/link/controlled-components
+[00:01:46.809] Server  LOG      ✓ Compiled in 223ms
+[00:01:48.873] Server  LOG      ✓ Compiled in 176ms
+[00:01:50.783] Server  LOG      ✓ Compiled in 160ms

@@ -223,7 +223,6 @@ export const addPet = async (req, res) => {
 
     const pool = await poolPromise;
     
-    // Thực thi Stored Procedure
     await pool.request()
         .input("MaKhachHang", sql.Char(10), id)
         .input("TenThuCung", sql.NVarChar(50), TenThuCung)
@@ -243,4 +242,92 @@ export const addPet = async (req, res) => {
     console.error("❌ Lỗi thêm thú cưng:", err);
     res.status(500).json({ success: false, message: "Lỗi server khi thêm thú cưng" });
   }
+};
+
+// ================== TÌM KIẾM LỊCH HẸN (SEARCH APPOINTMENTS) ==================
+export const searchAppointments = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { serviceType, page = 1, pageSize = 20 } = req.query;
+
+    if (!id) {
+      return res.status(400).json({ success: false, message: "Thiếu mã khách hàng" });
+    }
+
+    // Normalize serviceType input to match DB values or pass exact value if UI sends it correct
+    // "kham" -> "Khám bệnh", "tiem" -> "Tiêm phòng", "mua" -> "Mua hàng"
+    // Or just clean input
+    let _serviceType = null;
+    if (serviceType) {
+        const lowerType = serviceType.toLowerCase();
+        if (lowerType.includes("khám") || lowerType === "kham") _serviceType = "Khám bệnh";
+        else if (lowerType.includes("tiêm") || lowerType === "tiem") _serviceType = "Tiêm phòng";
+        else if (lowerType.includes("mua") || lowerType === "mua") _serviceType = "Mua hàng";
+        else _serviceType = serviceType; // Fallback to raw if matches exact
+    }
+
+    const pool = await poolPromise;
+    const result = await pool.request()
+        .input("MaKhachHang", sql.Char(10), id)
+        .input("LoaiDichVu", sql.NVarChar(20), _serviceType)
+        .input("Page", sql.Int, parseInt(page))
+        .input("PageSize", sql.Int, parseInt(pageSize))
+        .execute("sp_SearchAppointmentsByService");
+
+    // Result sets: 
+    // Usually SP with pagination returns records. If using count(*) over(), it's in the row.
+    // Let's assume SP returns columns including TotalCount as designed in plan.
+    
+    const items = result.recordset;
+    const total = items.length > 0 ? items[0].TotalCount : 0; // Assuming TotalCount is in dataset
+
+    res.json({
+        success: true,
+        data: items,
+        pagination: {
+            page: parseInt(page),
+            pageSize: parseInt(pageSize),
+            total: total
+        }
+    });
+
+  } catch (err) {
+    console.error("❌ Lỗi tìm kiếm lịch hẹn:", err);
+    res.status(500).json({ success: false, message: "Lỗi server" });
+  }
+};
+
+// ================== GỢI Ý DỊCH VỤ (SUGGEST SERVICE TYPES) ==================
+export const suggestServiceTypes = async (req, res) => {
+    try {
+        const { query } = req.query;
+        if (!query || !query.trim()) {
+            return res.json({ success: true, data: [] });
+        }
+
+        const lowerQ = query.toLowerCase();
+        const services = ["Khám bệnh", "Tiêm phòng", "Mua hàng"];
+        
+        // Simple in-memory filter for service types since there are only 3
+        // If user wants to suggest Appointments matching criteria, we might need DB query.
+        // User request: "Gợi ý dịch vụ tương ứng (hoặc gợi ý kết quả lịch hẹn match)"
+        // Let's prioritize Service Types as requested "Gợi ý khi gõ... UI sẽ gợi ý các dịch vụ tương ứng"
+        
+        const matches = services.filter(s => 
+            s.toLowerCase().includes(lowerQ) || 
+            (lowerQ === "kh" && s === "Khám bệnh") ||
+            (lowerQ === "ti" && s === "Tiêm phòng") ||
+            (lowerQ === "mu" && s === "Mua hàng")
+        );
+
+        // Map to object format if needed, or just strings
+        res.json({
+            success: true,
+            data: matches.map(s => ({ value: s, label: s }))
+        });
+
+    } catch (err) {
+        console.error("❌ Lỗi gợi ý dịch vụ:", err);
+        res.status(500).json({ success: false, message: "Lỗi server" });
+    }
 };

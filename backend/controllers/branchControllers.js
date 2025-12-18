@@ -68,7 +68,18 @@ export const getTopCustomers = async (req, res) => {
     res.json({ topCustomers: result.recordset });
 
   } catch (error) {
-    console.error(error);
     res.status(500).json({ error: 'Lỗi khi lấy top khách hàng', details: error.message });
+  }
+};
+
+// Lấy danh sách tất cả chi nhánh (cho dropdown đặt lịch)
+export const getAllBranches = async (req, res) => {
+  try {
+    const pool = await poolPromise;
+    const result = await pool.request().query("SELECT MaChiNhanh, TenChiNhanh, DiaChi FROM CHINHANH ORDER BY TenChiNhanh");
+    res.json({ success: true, data: result.recordset });
+  } catch (err) {
+    console.error("❌ Lỗi lấy danh sách chi nhánh:", err);
+    res.status(500).json({ success: false, message: "Lỗi server" });
   }
 };
