@@ -5,9 +5,9 @@ dotenv.config();
 // configuration for sql server
 const config = {
     server: process.env.DB_SERVER,
-    database: process.env.DB_DATABASE,
-    user: process.env.DB_USERNAME,
-    password: process.env.DB_PASSWORD,
+    database: process.env.DB_DATABASE || process.env.DB_NAME,
+    user: process.env.DB_USERNAME || process.env.DB_USER,
+    password: process.env.DB_PASSWORD || process.env.DB_PASS,
     options: {
         encrypt: false,
         enableArithAbort: true,

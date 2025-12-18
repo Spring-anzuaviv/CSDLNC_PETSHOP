@@ -1,7 +1,8 @@
-[00:00:00.784] Server  LOG      ✓ Ready in 516ms
-[00:00:04.465] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
-[00:00:15.819] Browser LOG     [Auth] Đang gọi API login... {"username":"CUS0000002"}
-[00:00:16.021] Browser LOG     [Auth] Login thành công, user = {"CCCD":"123456789102","Email":"mx1501@example.com","HoTen":"Spring","HoTenKhachHang":"Spring","MaChiNhanh":null,"MaKhachHang":"KH00000002","MaNhanVien":null,"NV_HoTen":null,"SoDienThoai":"0786848702","TenDangNhap":"CUS0000002","role":"customer","username":"CUS0000002"}
-[00:00:16.021] Browser LOG     [App] User logged in: {"CCCD":"123456789102","Email":"mx1501@example.com","HoTen":"Spring","HoTenKhachHang":"Spring","MaChiNhanh":null,"MaKhachHang":"KH00000002","MaNhanVien":null,"NV_HoTen":null,"SoDienThoai":"0786848702","TenDangNhap":"CUS0000002","role":"customer","username":"CUS0000002"}
-[00:02:24.125] Browser LOG     [Customer] Updated info success: {"message":"Cập nhật thông tin thành công","success":true}
-[00:04:39.442] Server  LOG      ✓ Compiled in 90ms
+[00:00:02.576] Server  LOG      ✓ Ready in 1757ms
+[00:00:09.013] Server  LOG      ○ Compiling / ...
+[00:00:13.705] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:00:17.803] Browser LOG     [Auth] Đang gọi API login... {"username":"CUS0000004"}
+[00:00:18.111] Browser LOG     [Auth] Login thành công, user = {"CCCD":"000000000004","Email":"cus04@example.com","HoTen":"Khách hàng 04","HoTenKhachHang":"Khách hàng 04","MaChiNhanh":null,"MaKhachHang":"KH00000004","MaNhanVien":null,"NV_HoTen":null,"SoDienThoai":"0900000004","TenDangNhap":"CUS0000004","role":"customer","username":"CUS0000004"}
+[00:00:18.111] Browser LOG     [App] User logged in: {"CCCD":"000000000004","Email":"cus04@example.com","HoTen":"Khách hàng 04","HoTenKhachHang":"Khách hàng 04","MaChiNhanh":null,"MaKhachHang":"KH00000004","MaNhanVien":null,"NV_HoTen":null,"SoDienThoai":"0900000004","TenDangNhap":"CUS0000004","role":"customer","username":"CUS0000004"}
+[00:00:58.459] Browser LOG     [Customer] Updated info success: {"message":"Cập nhật thông tin thành công","success":true}
+[00:01:28.410] Browser LOG     [Customer] Updated info success: {"message":"Cập nhật thông tin thành công","success":true}
