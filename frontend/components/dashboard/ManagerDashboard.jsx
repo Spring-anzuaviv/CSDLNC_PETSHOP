@@ -32,13 +32,13 @@ export default function ManagerDashboard({ user, onLogout }) {
             <div className="flex justify-between items-center">
               <h2 className="text-2xl font-bold text-foreground">Quản lý phiếu giảm giá</h2>
             </div>
-            <DiscountVoucherGift branchId={user.ID_ChiNhanh} />
+            <DiscountVoucherGift branchId={'CN001'} />
           </div>
         )
       case "staff":
         return <StaffManagement branchId={user.ID_ChiNhanh} />
       case "revenue":
-        return <RevenueDashboard branchId={user.ID_ChiNhanh} />
+        return <RevenueDashboard branchId={'CN001'} />
       default:
         return null
     }

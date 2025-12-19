@@ -15,7 +15,6 @@ export default function StaffManagement({ branchId }) {
     GioiTinh: "",
     ChucVu: "",
     LuongCoBan: "",
-    TenDangNhap: "",
   })
 
   const handleAddEmployee = (e) => {
@@ -35,7 +34,6 @@ export default function StaffManagement({ branchId }) {
       GioiTinh: "",
       ChucVu: "",
       LuongCoBan: "",
-      TenDangNhap: "",
     })
     setShowForm(false)
   }
@@ -89,14 +87,6 @@ export default function StaffManagement({ branchId }) {
               value={formData.HoTen}
               onChange={(e) => setFormData({ ...formData, HoTen: e.target.value })}
               placeholder="Nhập họ tên"
-              required
-            />
-            <FormField
-              label="Tên đăng nhập"
-              name="TenDangNhap"
-              value={formData.TenDangNhap}
-              onChange={(e) => setFormData({ ...formData, TenDangNhap: e.target.value })}
-              placeholder="Nhập tên đăng nhập"
               required
             />
             <FormField

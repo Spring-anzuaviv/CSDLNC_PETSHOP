@@ -1,77 +1,156 @@
-"use client"
-import { mockInvoices } from "@/lib/mockData"
-import { formatCurrency } from "@/lib/utils"
+"use client";
+import { mockInvoices } from "@/lib/mockData";
+import { formatCurrency } from "@/lib/utils";
+import { useState, useEffect } from "react";
 
 export default function RevenueDashboard({ branchId }) {
-  const totalRevenue = mockInvoices.reduce((sum, inv) => sum + (500000 - inv.KhuyenMai), 0)
-  const totalDiscount = mockInvoices.reduce((sum, inv) => sum + inv.KhuyenMai, 0)
-  const avgInvoice = totalRevenue / mockInvoices.length
+  const now = new Date();
+  const [month, setMonth] = useState(now.getMonth() + 1);
+  const [year, setYear] = useState(now.getFullYear());
+  const [summary, setSummary] = useState(null);
+  const [revenueByService, setRevenueByService] = useState([]);
+  const [monthlyTrend, setMonthlyTrend] = useState([]);
 
-  const revenueByService = [
-    { name: "Khám bệnh", revenue: 2000000, percentage: 35 },
-    { name: "Tiêm chủng", revenue: 1800000, percentage: 31 },
-    { name: "Bán hàng", revenue: 2200000, percentage: 34 },
-  ]
+  useEffect(() => {
+    fetch(
+      `http://localhost:5000/api/branches/${branchId}/revenue/summary?month=${month}&year=${year}`
+    )
+      .then((res) => res.json())
+      .then((data) => setSummary(data));
+
+    fetch(
+      `http://localhost:5000/api/branches/${branchId}/revenue/by-service?month=${month}&year=${year}`
+    )
+      .then((res) => res.json())
+      .then((data) => setRevenueByService(data));
+
+    fetch(`http://localhost:5000/api/branches/${branchId}/revenue/6months`)
+      .then((res) => res.json())
+      .then((data) => setMonthlyTrend(data));
+  }, [branchId, month, year]);
 
   return (
     <div className="space-y-8">
-      <h2 className="text-2xl font-bold text-foreground">Báo cáo doanh thu chi nhánh</h2>
+      {/* Time Filter */}
+      <div className="flex flex-wrap gap-4 items-center">
+        <div>
+          <label className="text-sm text-muted-foreground">Tháng</label>
+          <select
+            value={month}
+            onChange={(e) => setMonth(Number(e.target.value))}
+            className="m-2 p-2 border rounded"
+          >
+            {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+              <option key={m} value={m}>
+                Tháng {m}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="text-sm text-muted-foreground">Năm</label>
+          <select
+            value={year}
+            onChange={(e) => setYear(Number(e.target.value))}
+            className="m-2 p-2 border rounded"
+          >
+            {[2023, 2024, 2025].map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <h2 className="text-2xl font-bold text-foreground">
+        Báo cáo doanh thu chi nhánh
+      </h2>
 
       {/* Key Metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-primary text-white rounded-lg p-6 shadow-md">
           <p className="text-sm opacity-80">Tổng doanh thu</p>
-          <p className="text-3xl font-bold mt-2">{formatCurrency(totalRevenue)}</p>
+          <p className="text-3xl font-bold mt-2">
+            {summary && formatCurrency(summary.TongDoanhThu)}
+          </p>
         </div>
+
         <div className="bg-success text-white rounded-lg p-6 shadow-md">
           <p className="text-sm opacity-80">Số hóa đơn</p>
-          <p className="text-3xl font-bold mt-2">{mockInvoices.length}</p>
+          <p className="text-3xl font-bold mt-2">{summary?.SoPhieu}</p>
         </div>
-        <div className="bg-accent text-white rounded-lg p-6 shadow-md">
-          <p className="text-sm opacity-80">Tổng khuyến mãi</p>
-          <p className="text-3xl font-bold mt-2">{formatCurrency(totalDiscount)}</p>
-        </div>
+
         <div className="bg-warning text-white rounded-lg p-6 shadow-md">
-          <p className="text-sm opacity-80">Trung bình/hóa đơn</p>
-          <p className="text-3xl font-bold mt-2">{formatCurrency(avgInvoice)}</p>
+          <p className="text-sm opacity-80">Trung bình / hóa đơn</p>
+          <p className="text-3xl font-bold mt-2">
+            {summary && formatCurrency(summary.TrungBinhMoiPhieu)}
+          </p>
         </div>
       </div>
 
       {/* Revenue by Service */}
       <div className="bg-card rounded-lg shadow-md p-6 border border-border">
-        <h3 className="text-xl font-semibold text-foreground mb-6">Doanh thu theo dịch vụ</h3>
-        <div className="space-y-4">
-          {revenueByService.map((service, idx) => (
+        <h3 className="text-xl font-semibold mb-6">
+          Doanh thu theo dịch vụ – {month}/{year}
+        </h3>
+
+        {revenueByService.map((s, idx) => {
+          const max = Math.max(...revenueByService.map((x) => x.TongDoanhThu));
+          const percent = max ? (s.TongDoanhThu / max) * 100 : 0;
+
+          return (
             <div key={idx} className="space-y-2">
               <div className="flex justify-between">
-                <span className="font-medium text-foreground">{service.name}</span>
-                <span className="text-sm text-muted-foreground">{formatCurrency(service.revenue)}</span>
+                <span className="font-medium">{s.LoaiDichVu}</span>
+                <span className="text-sm">
+                  {formatCurrency(s.TongDoanhThu)}
+                </span>
               </div>
+
               <div className="w-full bg-muted rounded-full h-3 overflow-hidden">
-                <div className="bg-primary h-full" style={{ width: `${service.percentage}%` }} />
+                <div
+                  className="bg-primary h-full"
+                  style={{ width: `${percent}%` }}
+                />
               </div>
+
+              <p className="text-xs text-muted-foreground">
+                {s.SoLuongPhieu} phiếu
+              </p>
             </div>
-          ))}
-        </div>
+          );
+        })}
       </div>
 
       {/* Monthly Trend */}
       <div className="bg-card rounded-lg shadow-md p-6 border border-border">
-        <h3 className="text-xl font-semibold text-foreground mb-4">Xu hướng doanh thu 6 tháng</h3>
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
-          {["Tháng 7", "Tháng 8", "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12"].map((month, idx) => {
-            const revenue = 3000000 + Math.random() * 2000000
-            const maxRevenue = 5000000
+        <h3 className="text-xl font-semibold mb-4">
+          Xu hướng doanh thu 6 tháng gần nhất
+        </h3>
+
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+          {monthlyTrend.map((m, idx) => {
+            const max = Math.max(...monthlyTrend.map((x) => x.TongDoanhThu));
+            const height = max ? (m.TongDoanhThu / max) * 120 : 0;
+
             return (
-              <div key={idx} className="space-y-2">
-                <div className="bg-primary rounded-lg" style={{ height: `${(revenue / maxRevenue) * 100}px` }} />
-                <p className="text-xs text-center text-muted-foreground">{month}</p>
-                <p className="text-xs text-center font-semibold text-foreground">{formatCurrency(revenue)}</p>
+              <div key={idx} className="space-y-2 text-center">
+                <div
+                  className="bg-primary rounded-lg mx-auto"
+                  style={{ height: `${height}px`, width: "24px" }}
+                />
+                <p className="text-xs">
+                  {m.Thang}/{m.Nam}
+                </p>
+                <p className="text-xs font-semibold">
+                  {formatCurrency(m.TongDoanhThu)}
+                </p>
               </div>
-            )
+            );
           })}
         </div>
       </div>
     </div>
-  )
+  );
 }

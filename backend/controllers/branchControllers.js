@@ -167,3 +167,109 @@ export const getAllBranches = async (req, res) => {
     res.status(500).json({ success: false, message: "Lỗi server" });
   }
 };
+
+export const getBranchEmployeesList = async (req, res) => {
+  try {
+    const pool = await poolPromise
+    const result = await pool.request()
+      .input("MaChiNhanh", sql.Char(10), req.params.branchId)
+      .execute("SP_CN_ThongKeNhanVien")
+
+    res.json(result.recordset)
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ message: "Lỗi khi lấy danh sách nhân viên" })
+  }
+}
+
+// Thêm nhân viên vào chi nhánh
+export const addEmployeeToBranch = async (req, res) => {
+  try {
+    const pool = await poolPromise
+    await pool.request()
+      .input("HoTen", sql.NVarChar(100), req.body.HoTen)
+      .input("NgaySinh", sql.Date, req.body.NgaySinh)
+      .input("GioiTinh", sql.NVarChar(10), req.body.GioiTinh)
+      .input("ChucVu", sql.NVarChar(50), req.body.ChucVu)
+      .input("LuongCoBan", sql.Money, req.body.LuongCoBan)
+      .input("MaChiNhanh", sql.Char(10), req.body.MaChiNhanh)
+      .execute("SP_CN_ThemNhanVien")
+
+    res.status(201).json({ message: "Thêm nhân viên thành công" })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ message: "Lỗi khi thêm nhân viên" })
+  }
+}
+
+// Thống kê số lượng nhân viên
+export const getEmployeeStats = async (req, res) => {
+  try {
+    const pool = await poolPromise
+    const result = await pool.request()
+      .input("MaChiNhanh", sql.Char(10), req.params.branchId)
+      .execute("SP_CN_ThongKeSoLuongNhanVien")
+
+    res.json(result.recordset)
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ message: "Lỗi khi lấy thống kê nhân viên" })
+  }
+}
+
+/* =====================================================
+   DOANH THU
+===================================================== */
+
+// Doanh thu theo dịch vụ (theo tháng + năm)
+export const getBranchRevenueByService = async (req, res) => {
+  try {
+    const { month, year } = req.query
+
+    const pool = await poolPromise
+    const result = await pool.request()
+      .input("MaChiNhanh", sql.Char(10), req.params.branchId)
+      .input("Thang", sql.Int, Number(month))
+      .input("Nam", sql.Int, Number(year))
+      .execute("SP_CN_ThongKeDoanhThuTheoDichVu")
+
+    res.json(result.recordset)
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ message: "Lỗi khi lấy doanh thu theo dịch vụ" })
+  }
+}
+
+// Doanh thu 6 tháng gần nhất
+export const getBranchRevenue6Months = async (req, res) => {
+  try {
+    const pool = await poolPromise
+    const result = await pool.request()
+      .input("MaChiNhanh", sql.Char(10), req.params.branchId)
+      .execute("SP_CN_ThongKeDoanhThu6ThangGanNhat")
+
+    res.json(result.recordset)
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ message: "Lỗi khi lấy doanh thu 6 tháng gần nhất" })
+  }
+}
+
+// Tổng quan doanh thu theo tháng
+export const getBranchRevenueSummary = async (req, res) => {
+  try {
+    const { month, year } = req.query
+
+    const pool = await poolPromise
+    const result = await pool.request()
+      .input("MaChiNhanh", sql.Char(10), req.params.branchId)
+      .input("Thang", sql.Int, Number(month))
+      .input("Nam", sql.Int, Number(year))
+      .execute("SP_CN_ThongKeDoanhThuThang")
+
+    res.json(result.recordset[0])
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ message: "Lỗi khi lấy tổng quan doanh thu" })
+  }
+}

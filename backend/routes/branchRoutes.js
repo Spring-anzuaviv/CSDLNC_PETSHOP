@@ -1,12 +1,22 @@
 import express from 'express';
-import {getAllBranches, getTopCustomers, getBranchStats, getBranchMembershipStats, getMembershipStats, updateMembershipTiers, giftVounchers } from '../controllers/branchControllers.js';
+import {getAllBranches, getTopCustomers, getBranchStats, getBranchMembershipStats, getMembershipStats, updateMembershipTiers, giftVounchers
+    , getBranchEmployeesList, getBranchRevenue6Months, getBranchRevenueByService, addEmployeeToBranch, getBranchRevenueSummary,
+    getEmployeeStats
+ } from '../controllers/branchControllers.js';
 
 const router = express.Router();
 router.get("/", getAllBranches);
 router.get('/company/membership-stats', getMembershipStats);
+router.get('/:branchId/employees', getBranchEmployeesList);
 router.get('/:branchId/stats', getBranchStats);
 router.get('/:branchId/membership-stats', getBranchMembershipStats);
 router.get('/:branchId/stats/customers', getTopCustomers);
+router.get('/:branchId/employees-stats', getEmployeeStats);
+router.get('/:branchId/revenue/6months', getBranchRevenue6Months);
+router.get('/:branchId/revenue/by-service', getBranchRevenueByService);
+router.get('/:branchId/revenue/summary', getBranchRevenueSummary);
+router.post('/:branchId/employees', addEmployeeToBranch);
 router.post("/update-tiers", updateMembershipTiers);
 router.post('/gift-vouchers', giftVounchers);
+
 export default router;
