@@ -221,10 +221,11 @@ export const getEmployeeStats = async (req, res) => {
 export const getBranchRevenueByService = async (req, res) => {
   try {
     const { month, year } = req.query
-
+    const branchId = req.params.branchId;
+    const branchParam = !branchId || branchId === "all" ? null : branchId
     const pool = await poolPromise
     const result = await pool.request()
-      .input("MaChiNhanh", sql.Char(10), req.params.branchId)
+      .input("MaChiNhanh", sql.Char(10), branchParam)
       .input("Thang", sql.Int, Number(month))
       .input("Nam", sql.Int, Number(year))
       .execute("SP_CN_ThongKeDoanhThuTheoDichVu")
@@ -240,9 +241,11 @@ export const getBranchRevenueByService = async (req, res) => {
 export const getBranchRevenue6Months = async (req, res) => {
   try {
     const pool = await poolPromise
-    const result = await pool.request()
-      .input("MaChiNhanh", sql.Char(10), req.params.branchId)
-      .execute("SP_CN_ThongKeDoanhThu6ThangGanNhat")
+    const {branchId} = req.params;
+    const branchParam = !branchId || branchId === "all" ? null : branchId
+       const result = await pool.request()
+      .input("MaChiNhanh", sql.Char(10), branchParam)
+      .execute("SP_CN_ThongKeDoanhThu6ThangGanNhat");
 
     res.json(result.recordset)
   } catch (error) {
@@ -344,15 +347,16 @@ export const findProducts = async (req, res) => {
 export const getBranchDoctorRevenueStats = async (req, res) => {
   try {
     const { branchId } = req.params;
+    const branchParam = !branchId || branchId === "all" ? null : branchId
     const { month, year } = req.query;
     const pool = await poolPromise;
     const tiemPhongResult = await pool.request()
-      .input("MaChiNhanh", sql.Char(10), branchId)
+      .input("MaChiNhanh", sql.Char(10), branchParam)
       .input("Thang", sql.Int, Number(month)) 
       .input("Nam", sql.Int, Number(year))
       .execute("SP_CN_ThongKeTiemPhongBacSi");
     const khamBenhResult = await pool.request()
-      .input("MaChiNhanh", sql.Char(10), branchId)
+      .input("MaChiNhanh", sql.Char(10), branchParam)
       .input("Thang", sql.Int, Number(month))
       .input("Nam", sql.Int, Number(year))
       .execute("SP_CN_ThongKeKhamBenhBacSi");
@@ -369,6 +373,7 @@ export const getBranchDoctorRevenueStats = async (req, res) => {
 export const getBranchProductRevenueStats = async (req, res) => {
   try {
     const { branchId } = req.params;
+
     const branchParam = !branchId || branchId === "all" ? null : branchId
     const { month, year } = req.query;
     const pool = await poolPromise;
@@ -398,37 +403,11 @@ export const getBranchProductRevenueStats = async (req, res) => {
   }
 };
 
-/*CREATE OR ALTER PROCEDURE SP_CN_DanhSachThuCungTiem
-    @MaChiNhanh CHAR(10),
-    @Thang INT,
-    @Nam INT
-AS
-BEGIN
-    SET NOCOUNT ON;
 
-    SELECT DISTINCT 
-        TC.MaThuCung,
-        TC.TenThuCung,
-        TC.Loai,
-        TC.Giong,
-        TC.NgaySinh,
-        TC.GioiTinh,
-        PT.NgayGioHen AS NgayTiem,
-        GX.TenGoi AS GoiTiem
-    FROM PHIEUTIEMPHONG PTP
-    INNER JOIN PHIEU P ON PTP.MaPhieuTiemPhong = P.MaPhieu
-    INNER JOIN LICHHEN PT ON PT.MaLichHen = P.MaLichHen
-    INNER JOIN THUCUNG TC ON TC.MaThuCung = PTP.MaThuCung
-    INNER JOIN GOITIEMPHONG GX ON GX.MaGoiTiem = PTP.MaGoiTiem
-    WHERE P.MaChiNhanh = @MaChiNhanh
-      AND MONTH(P.NgayLap) = @Thang
-      AND YEAR(P.NgayLap) = @Nam
-    ORDER BY TC.TenThuCung;
-END
-GO */
 export const getBranchVaccinatedPets = async (req, res) => {
   try {
     const { branchId } = req.params;
+
     const { month, year } = req.query;
     const pool = await poolPromise;
     const result = await pool.request()
