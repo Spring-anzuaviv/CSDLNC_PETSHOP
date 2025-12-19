@@ -269,67 +269,16 @@ export const getBranchRevenueSummary = async (req, res) => {
     res.status(500).json({ message: "Lỗi khi lấy tổng quan doanh thu" })
   }
 }
-/*CREATE OR ALTER PROCEDURE SP_CN_TimKiemThuoc
-    @TenThuoc NVARCHAR(70) = NULL
-AS
-BEGIN
-    SELECT MaThuoc, TenThuoc, ThanhPhan, ChiDinh, ChongChiDinh, TacDungPhu, GiaThuoc
-    FROM THUOC
-    WHERE @TenThuoc IS NULL OR TenThuoc LIKE N'%' + @TenThuoc + N'%'
-    ORDER BY TenThuoc
-END
-GO
 
-CREATE OR ALTER PROCEDURE SP_CN_TimKiemVacXin
-    @TenVacXin NVARCHAR(100) = NULL
-AS
-BEGIN
-    SELECT MaVacXin, TenVacXin, NgaySanXuat, GhiChu, GiaBanVacXin
-    FROM VACXIN
-    WHERE @TenVacXin IS NULL OR TenVacXin LIKE N'%' + @TenVacXin + N'%'
-    ORDER BY TenVacXin
-END
-GO
-
-CREATE OR ALTER PROCEDURE SP_CN_TimKiemSanPham
-    @TenSanPham NVARCHAR(100) = NULL,
-	@MaChiNhanh char(10)
-AS
-BEGIN
-    SELECT MaSanPham, TenHang, PhanLoaiHang, GiaBan, MoTa
-    FROM SANPHAM
-    WHERE @TenSanPham IS NULL OR TenHang LIKE N'%' + @TenSanPham + N'%'
-	
-    ORDER BY TenHang
-END
-GO
-
-CREATE OR ALTER PROCEDURE SP_CN_TimKiemNhanVien
-    @HoTen NVARCHAR(50) = NULL, 
-	@MaChiNhanh CHAR(10)
-AS
-BEGIN
-    SELECT 
-        nv.MaNhanVien,
-        nv.HoTen,
-        nv.NgaySinh,
-        nv.GioiTinh,
-        nv.NgayVaoLam,
-        nv.ChucVu,
-        nv.LuongCoBan
-    FROM NHANVIEN nv
-    WHERE @HoTen IS NULL OR nv.HoTen LIKE N'%' + @HoTen + N'%' and nv.MaChiNhanh = @MaChiNhanh
-    ORDER BY nv.HoTen
-END
-GO */
 export const findEmployees = async (req, res) => {
   try {
     const { branchId } = req.params;
+    const branchParam = !branchId || branchId === "all" ? null : branchId
     const { name } = req.query;
     const pool = await poolPromise;
 
     const result = await pool.request()
-      .input('MaChiNhanh', sql.Char(10), branchId)
+      .input('MaChiNhanh', sql.Char(10), branchParam)
       .input('HoTen', sql.NVarChar(50), name || null)
       .execute('SP_CN_TimKiemNhanVien');  
     res.json(result.recordset);
@@ -343,10 +292,11 @@ export const findMedicines = async (req, res) => {
   try {
     const { name } = req.query;
     const { branchId } = req.params;
+    const branchParam = !branchId || branchId === "all" ? null : branchId
     const pool = await poolPromise;
     const result = await pool.request()
       .input('TenThuoc', sql.NVarChar(70), name || null)
-      .input('MaChiNhanh', sql.Char(10), branchId)
+      .input('MaChiNhanh', sql.Char(10), branchParam)
       .execute('SP_CN_TimKiemThuoc');
     res.json(result.recordset);
   } catch (error) {
@@ -360,10 +310,11 @@ export const findVaccines = async (req, res) => {
   try {
     const { name } = req.query;
     const { branchId } = req.params;
+    const branchParam = !branchId || branchId === "all" ? null : branchId
     const pool = await poolPromise;
     const result = await pool.request()
       .input('TenVacXin', sql.NVarChar(100), name || null)
-      .input('MaChiNhanh', sql.Char(10), branchId)
+      .input('MaChiNhanh', sql.Char(10), branchParam)
       .execute('SP_CN_TimKiemVacXin');
     res.json(result.recordset);
   } catch (error) {
@@ -375,10 +326,11 @@ export const findVaccines = async (req, res) => {
 export const findProducts = async (req, res) => {
   try {
     const { branchId } = req.params;
+    const branchParam = !branchId || branchId === "all" ? null : branchId
     const { name } = req.query;
     const pool = await poolPromise;
     const result = await pool.request()
-      .input('MaChiNhanh', sql.Char(10), branchId)
+      .input('MaChiNhanh', sql.Char(10), branchParam)
       .input('TenSanPham', sql.NVarChar(100), name || null)
       .execute('SP_CN_TimKiemSanPham');
     res.json(result.recordset);
@@ -389,137 +341,6 @@ export const findProducts = async (req, res) => {
   }
 };
 
-/*CREATE OR ALTER PROCEDURE SP_CN_ThongKeTiemPhongBacSi
-    @MaChiNhanh CHAR(10),
-    @Thang INT,
-    @Nam INT
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    SELECT 
-        NV.MaNhanVien AS MaBacSi,
-        NV.HoTen AS HoTenBacSi,
-        COUNT(DISTINCT PT.MaPhieuTiemPhong) AS SoLuotTiem,
-        SUM(PT.TongTienTiem) AS DoanhThu
-    FROM PHIEUTIEMPHONG PT
-    JOIN PHIEU P ON PT.MaPhieuTiemPhong = P.MaPhieu
-    JOIN NHANVIEN NV ON P.MaNhanVienBacSi = NV.MaNhanVien
-    WHERE P.MaChiNhanh = @MaChiNhanh
-      AND P.LoaiDichVu = N'Tiêm phòng'
-      AND MONTH(P.NgayLap) = @Thang
-      AND YEAR(P.NgayLap) = @Nam
-    GROUP BY NV.MaNhanVien, NV.HoTen
-    ORDER BY DoanhThu DESC;
-END
-GO
-
-CREATE OR ALTER PROCEDURE SP_CN_ThongKeKhamBenhBacSi
-    @MaChiNhanh CHAR(10),
-    @Thang INT,
-    @Nam INT
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    SELECT 
-        NV.MaNhanVien AS MaBacSi,
-        NV.HoTen AS HoTenBacSi,
-        COUNT(DISTINCT P.MaPhieu) AS SoLuotKham,
-        SUM(P.TongTienDichVu) AS DoanhThu
-    FROM PHIEU P
-    JOIN NHANVIEN NV ON P.MaNhanVienBacSi = NV.MaNhanVien
-    WHERE P.MaChiNhanh = @MaChiNhanh
-      AND P.LoaiDichVu = N'Khám bệnh'
-      AND MONTH(P.NgayLap) = @Thang
-      AND YEAR(P.NgayLap) = @Nam
-    GROUP BY NV.MaNhanVien, NV.HoTen
-    ORDER BY DoanhThu DESC;
-END
-GO
-
-
-CREATE OR ALTER PROCEDURE SP_CN_ThongKeSanPham
-    @MaChiNhanh CHAR(10),
-    @Thang INT,
-    @Nam INT
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    SELECT 
-        SP.MaSanPham,
-        SP.TenHang,
-        SUM(PMHSP.SoLuongMua) AS SoLuongBan,
-        SUM(PMH.TongTienSanPham) AS DoanhThu
-    FROM PHIEUMUAHANG_SANPHAM PMHSP
-    JOIN PHIEUMUAHANG PMH ON PMHSP.MaPhieuMuaHang = PMH.MaPhieuMuaHang
-    JOIN PHIEU P ON PMH.MaPhieuMuaHang = P.MaPhieu
-    JOIN SANPHAM SP ON PMHSP.MaSanPham = SP.MaSanPham
-    WHERE P.MaChiNhanh = @MaChiNhanh
-      AND P.LoaiDichVu = N'Mua hàng'
-      AND MONTH(P.NgayLap) = @Thang
-      AND YEAR(P.NgayLap) = @Nam
-    GROUP BY SP.MaSanPham, SP.TenHang
-    ORDER BY DoanhThu DESC;
-END
-GO
-
-CREATE OR ALTER PROCEDURE SP_CN_ThongKeThuoc
-    @MaChiNhanh CHAR(10),
-    @Thang INT,
-    @Nam INT
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    SELECT 
-        T.MaThuoc,
-        T.TenThuoc,
-        SUM(CT.SoLuongThuocMua) AS SoLuongBan,
-        SUM(CT.SoLuongThuocMua * T.GiaThuoc) AS DoanhThu
-    FROM CHITIETTOATHUOC CT
-    JOIN TOATHUOC TT ON CT.MaToaThuoc = TT.MaToaThuoc
-    JOIN PHIEUKHAMBENH PK ON TT.MaPhieuKham = PK.MaPhieuKham
-    JOIN PHIEU P ON PK.MaPhieuKham = P.MaPhieu
-    JOIN THUOC T ON CT.MaThuoc = T.MaThuoc
-    WHERE P.MaChiNhanh = @MaChiNhanh
-      AND P.LoaiDichVu = N'Khám bệnh'
-      AND MONTH(P.NgayLap) = @Thang
-      AND YEAR(P.NgayLap) = @Nam
-    GROUP BY T.MaThuoc, T.TenThuoc
-    ORDER BY DoanhThu DESC;
-END
-GO
-
-
-CREATE OR ALTER PROCEDURE SP_CN_ThongKeVacXin
-    @MaChiNhanh CHAR(10),
-    @Thang INT,
-    @Nam INT
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    SELECT 
-        VX.MaVacXin,
-        VX.TenVacXin,
-        COUNT(CT.MaVacXin) AS SoLanTiem,            -- số lần đã sử dụng
-        COUNT(CT.MaVacXin) * VX.GiaBanVacXin AS DoanhThu  -- doanh thu = số lần * giá 1 liều
-    FROM CHITIETPHIEUTIEM CT
-    JOIN PHIEUTIEMPHONG PT ON CT.MaPhieuTiemPhong = PT.MaPhieuTiemPhong
-    JOIN PHIEU P ON PT.MaPhieuTiemPhong = P.MaPhieu
-    JOIN VACXIN VX ON CT.MaVacXin = VX.MaVacXin
-    WHERE P.MaChiNhanh = @MaChiNhanh
-      AND P.LoaiDichVu = N'Tiêm phòng'
-      AND MONTH(P.NgayLap) = @Thang
-      AND YEAR(P.NgayLap) = @Nam
-    GROUP BY VX.MaVacXin, VX.TenVacXin, VX.GiaBanVacXin
-    ORDER BY DoanhThu DESC;
-END
-GO
-
- */
 export const getBranchDoctorRevenueStats = async (req, res) => {
   try {
     const { branchId } = req.params;
@@ -548,20 +369,21 @@ export const getBranchDoctorRevenueStats = async (req, res) => {
 export const getBranchProductRevenueStats = async (req, res) => {
   try {
     const { branchId } = req.params;
+    const branchParam = !branchId || branchId === "all" ? null : branchId
     const { month, year } = req.query;
     const pool = await poolPromise;
     const productResult = await pool.request()
-      .input("MaChiNhanh", sql.Char(10), branchId)
+      .input("MaChiNhanh", sql.Char(10), branchParam)
       .input("Thang", sql.Int, Number(month))
       .input("Nam", sql.Int, Number(year))
       .execute("SP_CN_ThongKeDoanhThuSanPham");
     const medicineResult = await pool.request()
-      .input("MaChiNhanh", sql.Char(10), branchId)  
+      .input("MaChiNhanh", sql.Char(10), branchParam)  
       .input("Thang", sql.Int, Number(month))
       .input("Nam", sql.Int, Number(year))
       .execute("SP_CN_ThongKeDoanhThuThuoc");
     const vaccineResult = await pool.request()
-      .input("MaChiNhanh", sql.Char(10), branchId)
+      .input("MaChiNhanh", sql.Char(10), branchParam)
       .input("Thang", sql.Int, Number(month))
       .input("Nam", sql.Int, Number(year))
       .execute("SP_CN_ThongKeDoanhThuVacXin");
@@ -618,5 +440,42 @@ export const getBranchVaccinatedPets = async (req, res) => {
   } catch (error) { 
     console.error(error);
     res.status(500).json({ message: "Lỗi khi lấy danh sách thú cưng đã tiêm" });
+  }
+};
+
+export const getBranchInventoryStats = async (req, res) => {
+  try {
+    const { branchId } = req.params;
+    const branchParam = !branchId || branchId === "all" ? null : branchId;
+
+    const pool = await poolPromise;
+
+    // Thống kê thuốc
+    const medicineResult = await pool.request()
+      .input('MaChiNhanh', sql.Char(10), branchParam)
+      .execute('SP_CN_ThongKeThuoc');
+
+    // Thống kê sản phẩm
+    const productResult = await pool.request()
+      .input('MaChiNhanh', sql.Char(10), branchParam)
+      .execute('SP_CN_ThongKeSanPham');
+
+    // Thống kê vắc xin
+    const vaccineResult = await pool.request()
+      .input('MaChiNhanh', sql.Char(10), branchParam)
+      .execute('SP_CN_ThongKeVacXin');
+
+    res.json({
+      medicines: medicineResult.recordset,
+      products: productResult.recordset,
+      vaccines: vaccineResult.recordset
+    });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      error: "Lỗi khi lấy thống kê kho",
+      details: error.message
+    });
   }
 };

@@ -23,21 +23,6 @@ export default function SystemAnalytics() {
   return (
     <div className="space-y-8">
       <h2 className="text-2xl font-bold text-foreground">Phân tích chi tiết hệ thống</h2>
-
-      {/* Revenue Trend */}
-      <div className="bg-card rounded-lg shadow-md p-6 border border-border">
-        <h3 className="text-xl font-semibold text-foreground mb-6">Xu hướng doanh thu 6 tháng</h3>
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
-          {months.map((month, idx) => (
-            <div key={idx} className="space-y-2">
-              <div className="bg-primary rounded-lg" style={{ height: `${(revenueData[idx] / maxRevenue) * 150}px` }} />
-              <p className="text-xs text-center text-muted-foreground">{month}</p>
-              <p className="text-xs text-center font-semibold text-foreground">{formatCurrency(revenueData[idx])}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
       {/* Top Services */}
       <div className="bg-card rounded-lg shadow-md p-6 border border-border">
         <h3 className="text-xl font-semibold text-foreground mb-6">Top dịch vụ có doanh thu cao</h3>
@@ -75,30 +60,6 @@ export default function SystemAnalytics() {
         </div>
       </div>
 
-      {/* Customer Satisfaction */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-card rounded-lg shadow-md p-6 border border-border">
-          <h3 className="text-sm font-semibold text-muted-foreground mb-3">Tỷ lệ hài lòng chung</h3>
-          <p className="text-4xl font-bold text-primary">94.2%</p>
-          <div className="mt-3 w-full bg-muted rounded-full h-3 overflow-hidden">
-            <div className="bg-success h-full" style={{ width: "94.2%" }} />
-          </div>
-        </div>
-        <div className="bg-card rounded-lg shadow-md p-6 border border-border">
-          <h3 className="text-sm font-semibold text-muted-foreground mb-3">Tỷ lệ khách quay lại</h3>
-          <p className="text-4xl font-bold text-success">87.5%</p>
-          <div className="mt-3 w-full bg-muted rounded-full h-3 overflow-hidden">
-            <div className="bg-success h-full" style={{ width: "87.5%" }} />
-          </div>
-        </div>
-        <div className="bg-card rounded-lg shadow-md p-6 border border-border">
-          <h3 className="text-sm font-semibold text-muted-foreground mb-3">Tỷ lệ chốt gói</h3>
-          <p className="text-4xl font-bold text-accent">72.3%</p>
-          <div className="mt-3 w-full bg-muted rounded-full h-3 overflow-hidden">
-            <div className="bg-accent h-full" style={{ width: "72.3%" }} />
-          </div>
-        </div>
-      </div>
     </div>
   )
 }
