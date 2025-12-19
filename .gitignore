@@ -90,3 +90,6 @@ Thumbs.db
 
 # Generated files
 *.map
+.next/
+*.log
+logs/
