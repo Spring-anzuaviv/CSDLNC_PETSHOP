@@ -1,33 +1,113 @@
 "use client";
-import { mockInvoices } from "@/lib/mockData";
 import { formatCurrency } from "@/lib/utils";
 import { useState, useEffect } from "react";
-
+import DataTable from "@/components/common/DataTable";
 export default function RevenueDashboard({ branchId }) {
   const now = new Date();
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [year, setYear] = useState(now.getFullYear());
+
   const [summary, setSummary] = useState(null);
   const [revenueByService, setRevenueByService] = useState([]);
   const [monthlyTrend, setMonthlyTrend] = useState([]);
 
+  const [doctorStats, setDoctorStats] = useState({
+    tiemPhong: [],
+    khamBenh: [],
+  });
+  const [productStats, setProductStats] = useState([]);
+  const [medicineStats, setMedicineStats] = useState([]);
+  const [vaccineStats, setVaccineStats] = useState([]);
+
   useEffect(() => {
+    if (!branchId) return;
+
+    // 1. Summary
     fetch(
       `http://localhost:5000/api/branches/${branchId}/revenue/summary?month=${month}&year=${year}`
     )
       .then((res) => res.json())
       .then((data) => setSummary(data));
 
+    // 2. Revenue by service
     fetch(
       `http://localhost:5000/api/branches/${branchId}/revenue/by-service?month=${month}&year=${year}`
     )
       .then((res) => res.json())
       .then((data) => setRevenueByService(data));
 
+    // 3. Monthly trend
     fetch(`http://localhost:5000/api/branches/${branchId}/revenue/6months`)
       .then((res) => res.json())
       .then((data) => setMonthlyTrend(data));
+
+    // 4. Doctor revenue stats
+    fetch(
+      `http://localhost:5000/api/branches/${branchId}/doctor-revenue-stats?month=${month}&year=${year}`
+    )
+      .then((res) => res.json())
+      .then((data) => {
+        setDoctorStats({
+          tiemPhong: data.tiemPhongStats.map((s) => ({
+            BacSi: s.HoTenBacSi,
+            SoLuotTiem: s.SoLuotTiem,
+            DoanhThu: s.DoanhThu,
+          })),
+          khamBenh: data.khamBenhStats.map((s) => ({
+            BacSi: s.HoTenBacSi,
+            SoLuotKham: s.SoLuotKham,
+            DoanhThu: s.DoanhThu,
+          })),
+        });
+      });
+
+    // 5. Product, Medicine, Vaccine stats
+    fetch(
+      `http://localhost:5000/api/branches/${branchId}/product-revenue-stats?month=${month}&year=${year}`
+    )
+      .then((res) => res.json())
+      .then((data) => {
+        setProductStats(
+          data.productStats.map((p) => ({
+            SanPham: p.TenHang,
+            SoLuong: p.SoLuongBan,
+            DoanhThu: p.DoanhThu,
+          }))
+        );
+        setMedicineStats(
+          data.medicineStats.map((p) => ({
+            SanPham: p.TenThuoc,
+            SoLuong: p.SoLuongBan,
+            DoanhThu: p.DoanhThu,
+          }))
+        );
+        setVaccineStats(
+          data.vaccineStats.map((p) => ({
+            SanPham: p.TenVacXin,
+            SoLuong: p.SoLuongBan,
+            DoanhThu: p.DoanhThu,
+          }))
+        );
+      });
   }, [branchId, month, year]);
+
+  const doctorTiemPhongColumns = [
+    { key: "BacSi", label: "Bác sĩ" },
+    { key: "SoLuotTiem", label: "Số lượt tiêm phòng" },
+    { key: "DoanhThu", label: "Doanh thu" },
+  ];
+
+  const doctorKhamColumns = [
+    { key: "BacSi", label: "Bác sĩ" },
+    { key: "SoLuotKham", label: "Số lượt khám" },
+    { key: "DoanhThu", label: "Doanh thu" },
+  ];
+
+  const productColumns = [
+    { key: "SanPham", label: "Sản phẩm" },
+    { key: "SoLuong", label: "Số lượng bán" },
+    { key: "DoanhThu", label: "Doanh thu" },
+  ];
 
   return (
     <div className="space-y-8">
@@ -63,6 +143,7 @@ export default function RevenueDashboard({ branchId }) {
           </select>
         </div>
       </div>
+
       <h2 className="text-2xl font-bold text-foreground">
         Báo cáo doanh thu chi nhánh
       </h2>
@@ -123,6 +204,55 @@ export default function RevenueDashboard({ branchId }) {
         })}
       </div>
 
+      {/* Doctor Vaccination Stats */}
+      <DataTable
+        title={`Doanh thu tiêm phòng bác sĩ – ${month}/${year}`}
+        columns={doctorTiemPhongColumns}
+        data={doctorStats.tiemPhong}
+        searchable={false}
+        paginated
+        pageSize={10}
+      />
+
+      {/* Doctor Consultation Stats */}
+      <DataTable
+        title={`Doanh thu khám bệnh bác sĩ – ${month}/${year}`}
+        columns={doctorKhamColumns}
+        data={doctorStats.khamBenh}
+        searchable={false}
+        paginated
+        pageSize={10}
+      />
+
+      {/* Product Revenue Table */}
+      <DataTable
+        title={`Doanh thu sản phẩm – ${month}/${year}`}
+        columns={productColumns}
+        data={productStats}
+        searchable={false}
+        paginated
+        pageSize={10}
+      />
+
+      {/* Medicine Revenue Table */}
+      <DataTable
+        title={`Doanh thu thuốc – ${month}/${year}`}
+        columns={productColumns}
+        data={medicineStats}
+        searchable={false}
+        paginated
+        pageSize={10}
+      />
+
+      {/* Vaccine Revenue Table */}
+      <DataTable
+        title={`Doanh thu vắc xin – ${month}/${year}`}
+        columns={productColumns}
+        data={vaccineStats}
+        searchable={false}
+        paginated
+        pageSize={10}
+      />
       {/* Monthly Trend */}
       <div className="bg-card rounded-lg shadow-md p-6 border border-border">
         <h3 className="text-xl font-semibold mb-4">
@@ -152,5 +282,6 @@ export default function RevenueDashboard({ branchId }) {
         </div>
       </div>
     </div>
+
   );
 }

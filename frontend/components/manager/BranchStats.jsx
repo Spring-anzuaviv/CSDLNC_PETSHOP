@@ -146,28 +146,55 @@ export default function BranchStats({ branchId }) {
       <h2 className="text-2xl font-bold text-foreground">
         Thống kê chi nhánh {branchId}
       </h2>
-
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+{/* SoDichVu_HoaDonTB
+: 
+1
+SoHoaDon
+: 
+10
+SoNhanVien
+: 
+11
+SoPhieuDichVu
+: 
+10
+TrungBinhDanhGiaNhanVien
+: 
+4
+TrungBinhDanhGiaPhieu
+: 
+4 */}
+      <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
         <div className="bg-primary text-white rounded-lg p-6 shadow-md">
           <p className="text-sm opacity-80">Tổng nhân viên</p>
           <p className="text-4xl font-bold mt-2">
-            {overview.TongNhanVien || 0}
+            {overview.SoNhanVien || 0}
           </p>
         </div>
         <div className="bg-accent text-white rounded-lg p-6 shadow-md">
-          <p className="text-sm opacity-80">Tổng khách hàng</p>
+          <p className="text-sm opacity-80">Tổng hóa đơn</p>
           <p className="text-4xl font-bold mt-2">
-            {overview.TongKhachHang || 0}
+            {overview.SoHoaDon || 0}
           </p>
         </div>
         <div className="bg-success text-white rounded-lg p-6 shadow-md">
-          <p className="text-sm opacity-80">Tổng thú cưng</p>
-          <p className="text-4xl font-bold mt-2">{overview.TongThuCung || 0}</p>
+          <p className="text-sm opacity-80">Số phiếu dịch vụ</p>
+          <p className="text-4xl font-bold mt-2">{overview.SoPhieuDichVu || 0}</p>
+        </div>
+        <div className="bg-success text-white rounded-lg p-6 shadow-md">
+          <p className="text-sm opacity-80">Số phiếu/hóa đơn</p>
+          <p className="text-4xl font-bold mt-2">{overview.SoDichVu_HoaDonTB || 0}</p>
         </div>
         <div className="bg-warning text-white rounded-lg p-6 shadow-md">
-          <p className="text-sm opacity-80">Doanh thu (tháng)</p>
+          <p className="text-sm opacity-80">Đánh giá nhân viên</p>
           <p className="text-2xl font-bold mt-2">
-            {overview.DoanhThuThang || 0}
+            {overview.TrungBinhDanhGiaNhanVien || 0}
+          </p>
+        </div>
+        <div className="bg-warning text-white rounded-lg p-6 shadow-md">
+          <p className="text-sm opacity-80">Đánh giá dịch vụ</p>
+          <p className="text-2xl font-bold mt-2">
+            {overview.TrungBinhDanhGiaPhieu || 0}
           </p>
         </div>
       </div>

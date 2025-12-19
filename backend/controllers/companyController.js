@@ -1,0 +1,87 @@
+import {sql, poolPromise} from '../db.js';
+
+export const getSystemOverviewStats = async (req, res) => {
+    try {
+        const pool = await poolPromise;
+        const result = await pool.request().execute('SP_ThongKeTongQuan_HeThong');
+        res.json(result.recordset[0]);
+    } catch (error) {
+        console.error('Lỗi khi lấy thống kê tổng quan hệ thống:', error);
+        res.status(500).json({ message: 'Lỗi server' });
+    }  
+};
+export const getEachBranchStats = async (req, res) => {
+    try {
+        const pool = await poolPromise;
+        const result = await pool
+            .request()
+            .execute('SP_ThongKeTungChiNhanh'); // trả về tất cả chi nhánh
+        res.json({ recordset: result.recordset }); // trả về object với key recordset để consistent với fetch
+    } catch (error) {
+        console.error('Lỗi khi lấy thống kê chi nhánh:', error);
+        res.status(500).json({ message: 'Lỗi server' });
+    }
+};
+
+export const getRevenueByTimeRange = async (req, res) => {
+    try {
+        const { timeRange, year, branchId } = req.query;
+        const branchParam = !branchId || branchId === "all" ? null : branchId
+        const pool = await poolPromise;
+        const result = await pool
+            .request()
+            .input('LoaiThoiGian', sql.NVarChar(10), timeRange)
+            .input('Nam', sql.Int, parseInt(year))
+            .input('MaChiNhanh', sql.Char(10), branchParam)
+            .execute('SP_DoanhThu_TheoKhoangThoiGian');
+        res.json(result.recordset);
+    } catch (error) {
+        console.error('Lỗi khi lấy doanh thu theo khoảng thời gian:', error);
+        res.status(500).json({ message: 'Lỗi server' });
+    }       
+};
+
+export const getBranchRevenueByService = async (req, res) => {
+    try {
+        const pool = await poolPromise;
+        const result = await pool.request().execute('SP_DoanhThuTheoDichVu');
+        res.json(result.recordset);
+    }
+    catch (error) {
+        console.error('Lỗi khi lấy doanh thu theo dịch vụ:', error);
+        res.status(500).json({ message: 'Lỗi server' });
+    }
+};
+export const updateProductPrice = async (req, res) => {
+    try {   
+        const { productId, newPrice, effectiveDate } = req.body;
+        const pool = await poolPromise;
+        await pool
+            .request()
+            .input('MaSanPham', sql.Char(10), productId)
+            .input('GiaMoi', sql.Decimal(18, 2), newPrice)
+            .input('NgayCapNhat', sql.Date, effectiveDate)
+            .execute('SP_ChinhGiaSanPham');
+        res.json({ message: 'Cập nhật giá sản phẩm thành công' });
+    } catch (error) {
+        console.error('Lỗi khi cập nhật giá sản phẩm:', error);
+        res.status(500).json({ message: 'Lỗi server' });
+    }
+};
+export const transferEmployee = async (req, res) => {
+    try {
+        const { employeeId, newBranchId, effectiveDate } = req.body;
+        const pool = await poolPromise;
+        await pool
+            .request()
+            .input('MaNhanVien', sql.Char(10), employeeId)
+            .input('MaChiNhanhMoi', sql.Char(10), newBranchId)  
+            .input('NgayBatDau', sql.Date, effectiveDate)
+            .execute('SP_DieuDongNhanVien');
+        res.json({ message: 'Điều động nhân viên thành công' });
+    }
+    catch (error) {
+        console.error('Lỗi khi điều động nhân viên:', error);
+        res.status(500).json({ message: 'Lỗi server' });
+    }
+};
