@@ -36,7 +36,7 @@ export default function ManagerDashboard({ user, onLogout }) {
           </div>
         )
       case "staff":
-        return <StaffManagement branchId={user.ID_ChiNhanh} />
+        return <StaffManagement branchId={'CN001'} />
       case "revenue":
         return <RevenueDashboard branchId={'CN001'} />
       default:

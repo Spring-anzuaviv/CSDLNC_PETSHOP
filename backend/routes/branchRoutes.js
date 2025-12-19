@@ -1,7 +1,7 @@
 import express from 'express';
 import {getAllBranches, getTopCustomers, getBranchStats, getBranchMembershipStats, getMembershipStats, updateMembershipTiers, giftVounchers
     , getBranchEmployeesList, getBranchRevenue6Months, getBranchRevenueByService, addEmployeeToBranch, getBranchRevenueSummary,
-    getEmployeeStats
+    getEmployeeStats, findEmployees, findMedicines, findProducts, findVaccines
  } from '../controllers/branchControllers.js';
 
 const router = express.Router();
@@ -15,6 +15,11 @@ router.get('/:branchId/employees-stats', getEmployeeStats);
 router.get('/:branchId/revenue/6months', getBranchRevenue6Months);
 router.get('/:branchId/revenue/by-service', getBranchRevenueByService);
 router.get('/:branchId/revenue/summary', getBranchRevenueSummary);
+router.get('/:branchId/employees/search', findEmployees);
+router.get('/:branchId/medicines/search', findMedicines);
+router.get('/:branchId/products/search', findProducts);
+router.get('/:branchId/vaccines/search', findVaccines);
+
 router.post('/:branchId/employees', addEmployeeToBranch);
 router.post("/update-tiers", updateMembershipTiers);
 router.post('/gift-vouchers', giftVounchers);

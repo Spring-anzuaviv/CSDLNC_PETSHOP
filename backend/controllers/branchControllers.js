@@ -21,19 +21,19 @@ export const getBranchStats = async (req, res) => {
 
     const vaccineStatsResult = await pool.request()
       .input('MaChiNhanh', sql.Char(10), branchId)
-      .execute('SP_TonKhoVacXin');
+      .execute('SP_CN_ThongKeVacXin');
 
     const productStatsResult = await pool.request()
       .input('MaChiNhanh', sql.Char(10), branchId)
-      .execute('SP_TonKhoSanPham');
+      .execute('SP_CN_ThongKeSanPham');
 
       const medicineStatsResult = await pool.request()
       .input('MaChiNhanh', sql.Char(10), branchId)
-      .execute('SP_TonKhoThuoc');
+      .execute('SP_CN_ThongKeThuoc');
 
     const employeeStatsResult = await pool.request()
       .input('MaChiNhanh', sql.Char(10), branchId)
-      .execute('SP_ThongKeNhanVien');
+      .execute('SP_CN_ThongKeNhanVien');
 
     const overview = overviewResult.recordset[0] || {};
     const petStats = {};
@@ -217,10 +217,6 @@ export const getEmployeeStats = async (req, res) => {
   }
 }
 
-/* =====================================================
-   DOANH THU
-===================================================== */
-
 // Doanh thu theo dịch vụ (theo tháng + năm)
 export const getBranchRevenueByService = async (req, res) => {
   try {
@@ -273,3 +269,122 @@ export const getBranchRevenueSummary = async (req, res) => {
     res.status(500).json({ message: "Lỗi khi lấy tổng quan doanh thu" })
   }
 }
+/*CREATE OR ALTER PROCEDURE SP_CN_TimKiemThuoc
+    @TenThuoc NVARCHAR(70) = NULL
+AS
+BEGIN
+    SELECT MaThuoc, TenThuoc, ThanhPhan, ChiDinh, ChongChiDinh, TacDungPhu, GiaThuoc
+    FROM THUOC
+    WHERE @TenThuoc IS NULL OR TenThuoc LIKE N'%' + @TenThuoc + N'%'
+    ORDER BY TenThuoc
+END
+GO
+
+CREATE OR ALTER PROCEDURE SP_CN_TimKiemVacXin
+    @TenVacXin NVARCHAR(100) = NULL
+AS
+BEGIN
+    SELECT MaVacXin, TenVacXin, NgaySanXuat, GhiChu, GiaBanVacXin
+    FROM VACXIN
+    WHERE @TenVacXin IS NULL OR TenVacXin LIKE N'%' + @TenVacXin + N'%'
+    ORDER BY TenVacXin
+END
+GO
+
+CREATE OR ALTER PROCEDURE SP_CN_TimKiemSanPham
+    @TenSanPham NVARCHAR(100) = NULL,
+	@MaChiNhanh char(10)
+AS
+BEGIN
+    SELECT MaSanPham, TenHang, PhanLoaiHang, GiaBan, MoTa
+    FROM SANPHAM
+    WHERE @TenSanPham IS NULL OR TenHang LIKE N'%' + @TenSanPham + N'%'
+	
+    ORDER BY TenHang
+END
+GO
+
+CREATE OR ALTER PROCEDURE SP_CN_TimKiemNhanVien
+    @HoTen NVARCHAR(50) = NULL, 
+	@MaChiNhanh CHAR(10)
+AS
+BEGIN
+    SELECT 
+        nv.MaNhanVien,
+        nv.HoTen,
+        nv.NgaySinh,
+        nv.GioiTinh,
+        nv.NgayVaoLam,
+        nv.ChucVu,
+        nv.LuongCoBan
+    FROM NHANVIEN nv
+    WHERE @HoTen IS NULL OR nv.HoTen LIKE N'%' + @HoTen + N'%' and nv.MaChiNhanh = @MaChiNhanh
+    ORDER BY nv.HoTen
+END
+GO */
+export const findEmployees = async (req, res) => {
+  try {
+    const { branchId } = req.params;
+    const { name } = req.query;
+    const pool = await poolPromise;
+
+    const result = await pool.request()
+      .input('MaChiNhanh', sql.Char(10), branchId)
+      .input('HoTen', sql.NVarChar(50), name || null)
+      .execute('SP_CN_TimKiemNhanVien');  
+    res.json(result.recordset);
+  } catch (error) { 
+    console.error(error);
+    res.status(500).json({ message: 'Lỗi khi tìm kiếm nhân viên' });
+  }
+};
+
+export const findMedicines = async (req, res) => {
+  try {
+    const { name } = req.query;
+    const { branchId } = req.params;
+    const pool = await poolPromise;
+    const result = await pool.request()
+      .input('TenThuoc', sql.NVarChar(70), name || null)
+      .input('MaChiNhanh', sql.Char(10), branchId)
+      .execute('SP_CN_TimKiemThuoc');
+    res.json(result.recordset);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Lỗi khi tìm kiếm thuốc' });
+  }     
+
+};  
+
+export const findVaccines = async (req, res) => {
+  try {
+    const { name } = req.query;
+    const { branchId } = req.params;
+    const pool = await poolPromise;
+    const result = await pool.request()
+      .input('TenVacXin', sql.NVarChar(100), name || null)
+      .input('MaChiNhanh', sql.Char(10), branchId)
+      .execute('SP_CN_TimKiemVacXin');
+    res.json(result.recordset);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Lỗi khi tìm kiếm vắc xin' });
+  }   
+};
+
+export const findProducts = async (req, res) => {
+  try {
+    const { branchId } = req.params;
+    const { name } = req.query;
+    const pool = await poolPromise;
+    const result = await pool.request()
+      .input('MaChiNhanh', sql.Char(10), branchId)
+      .input('TenSanPham', sql.NVarChar(100), name || null)
+      .execute('SP_CN_TimKiemSanPham');
+    res.json(result.recordset);
+  }
+  catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Lỗi khi tìm kiếm sản phẩm' });
+  }
+};
