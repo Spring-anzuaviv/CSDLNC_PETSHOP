@@ -17,7 +17,7 @@ export const getBranchStats = async (req, res) => {
 
     const memberStatsResult = await pool.request()
       .input('MaChiNhanh', sql.Char(10), branchId)
-      .execute('SP_ThongKeHoiVienTheoHang');
+      .execute('SP_CN_ThongKeHoiVienTheoHang');
 
     const vaccineStatsResult = await pool.request()
       .input('MaChiNhanh', sql.Char(10), branchId)
