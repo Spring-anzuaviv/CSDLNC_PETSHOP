@@ -1,5 +1,6 @@
 "use client"
 import { useState } from "react"
+import { removeAccents } from "@/lib/utils"
 
 export default function DataTable({
   columns,
@@ -17,8 +18,10 @@ export default function DataTable({
   // Filter data
   const filteredData = searchable
     ? data.filter((row) =>
-        Object.values(row).some((value) => String(value).toLowerCase().includes(searchTerm.toLowerCase())),
-      )
+      Object.values(row).some((value) =>
+        removeAccents(String(value).toLowerCase()).includes(removeAccents(searchTerm.toLowerCase()))
+      ),
+    )
     : data
 
   // Paginate data

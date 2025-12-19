@@ -2,10 +2,10 @@ import express from 'express';
 import bodyParser from 'body-parser';
 import cors from 'cors';
 import { sql, poolPromise } from './db.js';
-import dotenv from 'dotenv'
 import branchRoutes from './routes/branchRoutes.js';
 import authRoutes from './routes/authRoutes.js'
-dotenv.config();
+import customerRoutes from './routes/customerRoutes.js'
+import appointmentRoutes from './routes/appointmentRoutes.js'
 const app = express();
 app.use(cors());
 // Routes
@@ -14,7 +14,8 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use("/api/auth", authRoutes);
 app.use('/api/branches', branchRoutes);
-
+app.use("/api/customers", customerRoutes);
+app.use("/api/appointments", appointmentRoutes);
 
 // Route test body parser
 app.post("/api/debug/body", (req, res) => {

@@ -1,9 +1,9 @@
 import express from 'express';
-import { getTopCustomers, getBranchStats, getBranchMembershipStats, getMembershipStats, updateMembershipTiers, giftVounchers } from '../controllers/branchControllers.js';
+import {getAllBranches, getTopCustomers, getBranchStats, getBranchMembershipStats, getMembershipStats, updateMembershipTiers, giftVounchers } from '../controllers/branchControllers.js';
 
 const router = express.Router();
 router.get('/company/membership-stats', getMembershipStats);
-
+router.get("/", getAllBranches);
 router.get('/:branchId/stats', getBranchStats);
 router.get('/:branchId/membership-stats', getBranchMembershipStats);
 router.get('/:branchId/stats/customers', getTopCustomers);
