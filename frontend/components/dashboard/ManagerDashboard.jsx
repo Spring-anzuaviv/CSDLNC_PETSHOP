@@ -7,7 +7,6 @@ import StaffManagement from "@/components/manager/StaffManagement"
 import RevenueDashboard from "@/components/manager/RevenueDashboard"
 import MembershipTierUpdate from "@/components/manager/MembershipTierUpdate"
 import DiscountVoucherGift from "@/components/manager/DiscountVoucherGift"
-import CreateDiscountVoucher from "@/components/manager/CreateDiscountVoucher"
 
 export default function ManagerDashboard({ user, onLogout }) {
   const [activeTab, setActiveTab] = useState("stats")
@@ -24,24 +23,15 @@ export default function ManagerDashboard({ user, onLogout }) {
   const renderContent = () => {
     switch (activeTab) {
       case "stats":
-        return <BranchStats branchId={user.ID_ChiNhanh} />
+        return <BranchStats branchId={'CN001'} />
       case "membershipTier":
-        return <MembershipTierUpdate branchId={user.ID_ChiNhanh} />
+        return <MembershipTierUpdate branchId={'CN001'} />
       case "vouchers":
         return (
           <div className="space-y-6">
             <div className="flex justify-between items-center">
               <h2 className="text-2xl font-bold text-foreground">Quản lý phiếu giảm giá</h2>
-              <button
-                onClick={() => setShowCreateVoucher(true)}
-                className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary/90 transition"
-              >
-                + Tạo phiếu giảm giá
-              </button>
             </div>
-            {showCreateVoucher && (
-              <CreateDiscountVoucher branchId={user.ID_ChiNhanh} onClose={() => setShowCreateVoucher(false)} />
-            )}
             <DiscountVoucherGift branchId={user.ID_ChiNhanh} />
           </div>
         )

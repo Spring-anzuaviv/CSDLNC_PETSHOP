@@ -8,6 +8,7 @@ export default function BranchStats({ branchId }) {
   const [memberStats, setMemberStats] = useState({})
   const [vaccineStats, setVaccineStats] = useState([])
   const [productStats, setProductStats] = useState([])
+  const [medicineStats, setMedicineStats] = useState([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -21,6 +22,7 @@ export default function BranchStats({ branchId }) {
         setMemberStats(data.memberStats || {})
         setVaccineStats(data.vaccineStats || [])
         setProductStats(data.productStats || [])
+        setMedicineStats(data.medicineStats || [])
       } catch (error) {
         console.error("Lỗi khi lấy dữ liệu:", error)
       } finally {
@@ -43,6 +45,10 @@ export default function BranchStats({ branchId }) {
     { key: "TonKho", label: "Tồn kho" },
   ]
 
+  const medicineColumns = [
+    { key: "TenThuoc", label: "Tên thuốc" },
+    { key: "TonKho", label: "Tồn kho" },
+  ]
   return (
     <div className="space-y-8">
       <h2 className="text-2xl font-bold text-foreground">Thống kê chi nhánh {branchId}</h2>
@@ -72,7 +78,7 @@ export default function BranchStats({ branchId }) {
           {Object.entries(petStats).map(([key, value]) => (
             <div key={key} className="bg-muted rounded-lg p-4">
               <p className="text-sm text-muted-foreground">{key}</p>
-              <p className="text-3xl font-bold text-primary mt-2">{value.soLuong || 0}</p>
+              <p className="text-3xl font-bold text-primary mt-2">{value.SoLuong || 0}</p>
             </div>
           ))}
         </div>
@@ -84,14 +90,14 @@ export default function BranchStats({ branchId }) {
           {Object.entries(memberStats).map(([key, value]) => (
             <div key={key} className="bg-muted rounded-lg p-4">
               <p className="text-sm text-muted-foreground">{key}</p>
-              <p className="text-3xl font-bold text-accent mt-2">{value.soLuong || 0}</p>
+              <p className="text-3xl font-bold text-accent mt-2">{value.SoLuong || 0}</p>
             </div>
           ))}
         </div>
       </div>
 
       <DataTable columns={vaccineColumns} data={vaccineStats} title="Tồn kho vắc xin" searchable paginated />
-
+      <DataTable columns={medicineColumns} data={medicineStats} title="Tồn kho thuốc" searchable paginated />
       <DataTable columns={productColumns} data={productStats} title="Tồn kho sản phẩm bán lẻ" searchable paginated />
     </div>
   )

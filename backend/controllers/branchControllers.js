@@ -1,6 +1,5 @@
 import { sql, poolPromise } from "../db.js";
 
-// Thống kê chi nhánh
 export const getBranchStats = async (req, res) => {
   try {
     const { branchId } = req.params;
@@ -28,6 +27,10 @@ export const getBranchStats = async (req, res) => {
       .input('MaChiNhanh', sql.Char(10), branchId)
       .execute('SP_TonKhoSanPham');
 
+      const medicineStatsResult = await pool.request()
+      .input('MaChiNhanh', sql.Char(10), branchId)
+      .execute('SP_TonKhoThuoc');
+
     const employeeStatsResult = await pool.request()
       .input('MaChiNhanh', sql.Char(10), branchId)
       .execute('SP_ThongKeNhanVien');
@@ -44,6 +47,7 @@ export const getBranchStats = async (req, res) => {
       memberStats,
       vaccineStats: vaccineStatsResult.recordset,
       productStats: productStatsResult.recordset,
+      medicineStats: medicineStatsResult.recordset,
       employeeStats: employeeStatsResult.recordset
     });
 
@@ -53,7 +57,6 @@ export const getBranchStats = async (req, res) => {
   }
 };
 
-// Top khách hàng
 export const getTopCustomers = async (req, res) => {
   try {
     const { branchId } = req.params;
@@ -72,3 +75,85 @@ export const getTopCustomers = async (req, res) => {
     res.status(500).json({ error: 'Lỗi khi lấy top khách hàng', details: error.message });
   }
 };
+
+export const updateMembershipTiers = async (req, res) => {
+    try {
+    const pool = await poolPromise;
+
+    await pool.request().execute('SP_CN_CapNhatHangHoiVien');
+
+    res.status(200).json({ 
+      message: "Cập nhật hạng hội viên thành công!" 
+    });
+  } catch (error) {
+    console.error("Lỗi khi cập nhật hạng hội viên:", error);
+    res.status(500).json({ 
+      error: "Lỗi khi cập nhật hạng hội viên", 
+      details: error.message 
+    });
+  }
+}
+export const getBranchMembershipStats = async (req, res) => {
+  try {
+    const { branchId } = req.params;
+    if (!branchId) return res.status(400).json({ error: "Mã chi nhánh không hợp lệ" });
+
+    const pool = await poolPromise;
+
+    const memberStatsResult = await pool.request()
+      .input('MaChiNhanh', sql.Char(10), branchId)
+      .execute('SP_CN_ThongKeHoiVienTheoHang');
+
+    const memberStats = {};
+    memberStatsResult.recordset.forEach(r => { memberStats[r.Cap] = r; });
+
+    res.json(memberStats);
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Lỗi khi lấy thống kê hội viên", details: error.message });
+  }
+};
+
+export const getMembershipStats = async (req, res) => {
+  try {
+    const pool = await poolPromise;
+
+    const result = await pool
+      .request()
+      .execute("SP_ThongKeHoiVienTheoHang");
+
+    console.log("Recordset:", result.recordset);
+
+    res.json(result.recordset); 
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      error: "Lỗi khi lấy thống kê hội viên",
+      details: error.message,
+    });
+  }
+};
+
+
+export const giftVounchers = async (req, res) => {
+  try {
+    // const { branchId } = req.params;
+    // if (!branchId) return res.status(400).json({ error: "Mã chi nhánh không hợp lệ" });
+
+    const pool = await poolPromise;
+
+    const result = await pool.request()
+      .input('MucGiam', sql.Int, req.body.MucGiam)
+      .input('Cap', sql.NVarChar(50), req.body.Cap)
+      .execute('SP_CN_TaoPhieuGiamGia_TheoCap');
+
+    res.json(result);
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Lỗi khi tặng phiếu giảm giá", details: error.message });
+  }
+};
+
