@@ -171,8 +171,10 @@ export const getAllBranches = async (req, res) => {
 export const getBranchEmployeesList = async (req, res) => {
   try {
     const pool = await poolPromise
+    const branchId = req.params.branchId;
+    const branchparam = !branchId || branchId === "all" ? null : branchId
     const result = await pool.request()
-      .input("MaChiNhanh", sql.Char(10), req.params.branchId)
+      .input("MaChiNhanh", sql.Char(10), branchParam)
       .execute("SP_CN_ThongKeNhanVien")
 
     res.json(result.recordset)

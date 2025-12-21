@@ -7,20 +7,39 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
+    -- Số nhân viên
+    DECLARE @SoNhanVien INT = (SELECT COUNT(*) FROM NHANVIEN WHERE MaChiNhanh = @MaChiNhanh);
+
+    -- Số phiếu dịch vụ
+    DECLARE @SoPhieu INT = (SELECT COUNT(*) FROM PHIEU WHERE MaChiNhanh = @MaChiNhanh);
+
+    -- Số hóa đơn
+    DECLARE @SoHoaDon INT = (SELECT COUNT(DISTINCT MaHoaDon) FROM PHIEU WHERE MaChiNhanh = @MaChiNhanh);
+
     SELECT 
-        (SELECT COUNT(*) FROM NHANVIEN WHERE MaChiNhanh = @MaChiNhanh) AS TongNhanVien,
-        (SELECT COUNT(DISTINCT MaKhachHang) FROM PHIEU WHERE MaChiNhanh = @MaChiNhanh) AS TongKhachHang,
-        (SELECT COUNT(DISTINCT MaThuCung) FROM LICHHEN WHERE MaChiNhanh = @MaChiNhanh) AS TongThuCung,
-        (SELECT ISNULL(SUM(HD.ThanhTien),0)
-         FROM HOADON HD JOIN PHIEU P ON HD.MaHoaDon = P.MaHoaDon
-         WHERE P.MaChiNhanh = @MaChiNhanh
-           AND MONTH(HD.NgayLap)=MONTH(GETDATE())
-           AND YEAR(HD.NgayLap)=YEAR(GETDATE())) AS DoanhThuThang,
-        (SELECT ISNULL(SUM(HD.ThanhTien),0)
-         FROM HOADON HD JOIN PHIEU P ON HD.MaHoaDon = P.MaHoaDon
-         WHERE P.MaChiNhanh = @MaChiNhanh
-           AND YEAR(HD.NgayLap)=YEAR(GETDATE())) AS DoanhThuNam;
+        @SoNhanVien AS SoNhanVien,
+        @SoPhieu AS SoPhieuDichVu,
+        @SoHoaDon AS SoHoaDon,
+        CAST(@SoPhieu * 1.0 / NULLIF(@SoHoaDon,0) AS DECIMAL(10,2)) AS SoDichVu_HoaDonTB,
+
+        -- Trung bình đánh giá nhân viên trên thang 5
+        CAST(
+            (SELECT ISNULL(AVG(DN.DiemDanhGia),0)
+             FROM DANHGIA_NHANVIEN DN
+             INNER JOIN NHANVIEN NV ON DN.MaNhanVien = NV.MaNhanVien
+             WHERE NV.MaChiNhanh = @MaChiNhanh)
+        AS DECIMAL(4,2)) AS TrungBinhDanhGiaNhanVien,
+
+        -- Trung bình đánh giá phiếu dịch vụ trên thang 5
+        CAST(
+            (SELECT ISNULL(AVG(DP.DiemChatLuong),0)
+             FROM DANHGIA DP
+             INNER JOIN PHIEU P ON DP.MaPhieu = P.MaPhieu
+             WHERE P.MaChiNhanh = @MaChiNhanh)
+        AS DECIMAL(4,2)) AS TrungBinhDanhGiaPhieu;
 END;
+GO
+
 GO
 
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeThuCungTheoLoai
@@ -35,7 +54,7 @@ BEGIN
            AVG(DATEDIFF(YEAR, TC.NgaySinh, GETDATE())) AS TuoiTrungBinh
     FROM THUCUNG TC
     JOIN LICHHEN LH ON TC.MaThuCung = LH.MaThuCung
-    WHERE LH.MaChiNhanh = @MaChiNhanh
+    WHERE (@MaChiNhanh IS NULL OR LH.MaChiNhanh = @MaChiNhanh)
     GROUP BY TC.Loai
     ORDER BY SoLuong DESC;
 END;
@@ -55,27 +74,13 @@ BEGIN
     FROM THEHOIVIEN THV
     JOIN KHACHHANG KH ON THV.MaKhachHang = KH.MaKhachHang
     JOIN PHIEU P ON KH.MaKhachHang = P.MaKhachHang
-    WHERE P.MaChiNhanh = @MaChiNhanh
+    WHERE (@MaChiNhanh IS NULL OR P.MaChiNhanh = @MaChiNhanh)
     GROUP BY THV.Cap;
 END;
 GO
 
-CREATE OR ALTER PROCEDURE SP_ThongKeHoiVienTheoHang
-AS
-BEGIN
-    SET NOCOUNT ON;
 
-    SELECT THV.Cap,
-           COUNT(DISTINCT THV.MaKhachHang) AS SoLuong,
-           AVG(THV.DiemLoyalty) AS DiemTrungBinh,
-           AVG(THV.ChiTieuTrenNam) AS ChiTieuTrungBinh,
-           SUM(THV.ChiTieuTrenNam) AS TongChiTieu
-    FROM THEHOIVIEN THV
-    JOIN KHACHHANG KH ON THV.MaKhachHang = KH.MaKhachHang
-    GROUP BY THV.Cap;
-END;
 GO
-
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeThuoc
     @MaChiNhanh CHAR(10)
 AS
@@ -86,7 +91,7 @@ BEGIN
            THC.SoLuong AS TonKho
     FROM THUOC TH
     JOIN THUOC_CHINHANH THC ON TH.MaThuoc = THC.MaThuoc
-    WHERE THC.MaChiNhanh = @MaChiNhanh
+    WHERE (@MaChiNhanh IS NULL OR THC.MaChiNhanh = @MaChiNhanh)
     ORDER BY THC.SoLuong ASC;
 END;
 GO
@@ -100,9 +105,12 @@ BEGIN
            SPC.SoLuong AS TonKho
     FROM SANPHAM SP
     JOIN SANPHAM_CHINHANH SPC ON SP.MaSanPham = SPC.MaSanPham
-    WHERE SPC.MaChiNhanh = @MaChiNhanh
+    WHERE (@MaChiNhanh IS NULL OR SPC.MaChiNhanh = @MaChiNhanh)
     ORDER BY SPC.SoLuong ASC;
 END;
+GO
+select * from SANPHAM
+
 GO
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeVacXin
     @MaChiNhanh CHAR(10)
@@ -114,7 +122,7 @@ BEGIN
            VXC.SoLuongTon AS TonKho
     FROM VACXIN VX
     JOIN VACXIN_CHINHANH VXC ON VX.MaVacXin = VXC.MaVacXin
-    WHERE VXC.MaChiNhanh = @MaChiNhanh
+    WHERE (@MaChiNhanh IS NULL OR VXC.MaChiNhanh = @MaChiNhanh)
     ORDER BY VXC.SoLuongTon ASC;
 END;
 GO
@@ -129,7 +137,7 @@ BEGIN
            COUNT(*) AS SoLuong,
            SUM(TongTienDichVu) AS TongTien
     FROM PHIEU
-    WHERE MaChiNhanh = @MaChiNhanh
+    WHERE (@MaChiNhanh IS NULL OR MaChiNhanh = @MaChiNhanh)
     GROUP BY LoaiDichVu;
 END;
 GO
@@ -143,102 +151,11 @@ BEGIN
 
     SELECT MaNhanVien, HoTen, ChucVu, NgayVaoLam, LuongCoBan
     FROM NHANVIEN
-    WHERE MaChiNhanh = @MaChiNhanh;
+    WHERE (@MaChiNhanh IS NULL OR MaChiNhanh = @MaChiNhanh)
 END;
 GO
 
-CREATE OR ALTER PROCEDURE SP_CapNhatHangHoiVien
-AS
-BEGIN
-    BEGIN TRY
-        
-        -- 1. Lên hạng VIP: chi tiêu >= 12.000.000
-        UPDATE THEHOIVIEN
-        SET Cap = N'VIP'
-        WHERE ChiTieuTrenNam >= 12000000 
-        
-        -- 2. Giữ VIP nếu chi tiêu >= 8.000.000 và < 12.000.000
-        UPDATE THEHOIVIEN
-        SET Cap = N'VIP'
-        WHERE Cap = N'VIP' AND ChiTieuTrenNam >= 8000000 AND ChiTieuTrenNam < 12000000;
-        
-        -- 3. Hạ VIP xuống Thân thiết nếu chi tiêu từ 5.000.000 - 7.999.999
-        UPDATE THEHOIVIEN
-        SET Cap = N'Thân thiết'
-        WHERE Cap = N'VIP' AND ChiTieuTrenNam >= 5000000 AND ChiTieuTrenNam < 8000000;
-        
-        -- 4. Lên hạng Thân thiết nếu chi tiêu >= 5.000.000 và chưa phải VIP
-        UPDATE THEHOIVIEN
-        SET Cap = N'Thân thiết'
-        WHERE ChiTieuTrenNam >= 5000000 AND Cap NOT IN (N'VIP', N'Thân thiết');
-        
-        -- 5. Giữ Thân thiết nếu chi tiêu >= 3.000.000
-        UPDATE THEHOIVIEN
-        SET Cap = N'Thân thiết'
-        WHERE Cap = N'Thân thiết' AND ChiTieuTrenNam >= 3000000 AND ChiTieuTrenNam < 5000000;
-        
-        -- 6. Hạ Thân thiết xuống Cơ bản nếu chi tiêu < 3.000.000
-        UPDATE THEHOIVIEN
-        SET Cap = N'Cơ bản'
-        WHERE Cap = N'Thân thiết' AND ChiTieuTrenNam < 3000000;
-        
-        -- 7. Hạ VIP xuống Cơ bản nếu chi tiêu < 5.000.000
-        UPDATE THEHOIVIEN
-        SET Cap = N'Cơ bản'
-        WHERE Cap = N'VIP' AND ChiTieuTrenNam < 5000000;
-        
-        PRINT N'Cập nhật hạng hội viên thành công!'
-    END TRY
-    BEGIN CATCH
-        PRINT N'Lỗi: ' + ERROR_MESSAGE()
-    END CATCH
-END
-GO
 
-CREATE OR ALTER PROCEDURE SP_CN_TaoPhieuGiamGia_TheoCap
-(
-    @Cap NVARCHAR(20),              -- Cơ bản | Thân thiết | VIP
-    @MucGiam DECIMAL(5,2)           
-)
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    BEGIN TRY
-        BEGIN TRANSACTION;
-
-        -- Kiểm tra cấp hội viên có tồn tại
-        IF NOT EXISTS (SELECT 1 FROM THEHOIVIEN WHERE Cap = @Cap)
-        BEGIN
-            RAISERROR (N'Không tồn tại cấp hội viên này!', 16, 1);
-            ROLLBACK TRANSACTION;
-            RETURN;
-        END
-
-        -- Tạo phiếu giảm giá cho tất cả KH thuộc cấp đó
-        INSERT INTO KHUYENMAI (MaKhuyenMai, MucGiam, TrangThai, MaHoaDon, MaKhachHang)
-        SELECT 
-            'KM' + RIGHT('00000' + CAST(
-                ROW_NUMBER() OVER (ORDER BY KH.MaKhachHang) 
-                + ISNULL((SELECT COUNT(*) FROM KHUYENMAI), 0)
-            AS VARCHAR), 5),
-            @MucGiam,
-            N'Chưa dùng',
-            'HD001',
-            KH.MaKhachHang
-        FROM THEHOIVIEN TV
-        JOIN KHACHHANG KH ON TV.MaKhachHang = KH.MaKhachHang
-        WHERE TV.Cap = @Cap;
-
-        COMMIT TRANSACTION;
-        PRINT N'Tạo phiếu giảm giá cho cấp ' + @Cap + N' thành công!';
-    END TRY
-    BEGIN CATCH
-        ROLLBACK TRANSACTION;
-        PRINT N'Lỗi: ' + ERROR_MESSAGE();
-    END CATCH
-END;
-GO
 
 CREATE OR ALTER PROCEDURE SP_CN_TimKiemThuoc
     @MaChiNhanh CHAR(10),
@@ -247,11 +164,11 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT TH.*,         
+    SELECT TH.*,          -- tất cả các cột trong THUOC
            THC.SoLuong AS TonKho
     FROM THUOC TH
     LEFT JOIN THUOC_CHINHANH THC ON TH.MaThuoc = THC.MaThuoc
-    WHERE THC.MaChiNhanh = @MaChiNhanh
+     WHERE (@MaChiNhanh IS NULL OR THC.MaChiNhanh = @MaChiNhanh)
       AND (@TenThuoc IS NULL OR TH.TenThuoc LIKE N'%' + @TenThuoc + N'%')
     ORDER BY THC.SoLuong ASC;
 END;
@@ -268,7 +185,7 @@ BEGIN
            VXC.SoLuongTon AS TonKho
     FROM VACXIN VX
     LEFT JOIN VACXIN_CHINHANH VXC ON VX.MaVacXin = VXC.MaVacXin
-    WHERE VXC.MaChiNhanh = @MaChiNhanh
+     WHERE (@MaChiNhanh IS NULL OR VXC.MaChiNhanh = @MaChiNhanh)
       AND (@TenVacXin IS NULL OR VX.TenVacXin LIKE N'%' + @TenVacXin + N'%')
     ORDER BY VXC.SoLuongTon ASC;
 END;
@@ -285,7 +202,7 @@ BEGIN
            SPC.SoLuong AS TonKho
     FROM SANPHAM SP
     LEFT JOIN SANPHAM_CHINHANH SPC ON SP.MaSanPham = SPC.MaSanPham
-    WHERE SPC.MaChiNhanh = @MaChiNhanh
+     WHERE (@MaChiNhanh IS NULL OR SPC.MaChiNhanh = @MaChiNhanh)
       AND (@TenSanPham IS NULL OR SP.TenHang LIKE N'%' + @TenSanPham + N'%')
     ORDER BY SPC.SoLuong ASC;
 END;
@@ -305,7 +222,7 @@ BEGIN
         nv.ChucVu,
         nv.LuongCoBan
     FROM NHANVIEN nv
-    WHERE @HoTen IS NULL OR nv.HoTen LIKE N'%' + @HoTen + N'%' and nv.MaChiNhanh = @MaChiNhanh
+    WHERE @HoTen IS NULL OR nv.HoTen LIKE N'%' + @HoTen + N'%' and (@MaChiNhanh IS NULL OR nv.MaChiNhanh = @MaChiNhanh)
     ORDER BY nv.HoTen
 END
 GO
@@ -377,8 +294,8 @@ BEGIN
         SUM(p.TongTienDichVu) AS TongDoanhThu,
         AVG(p.TongTienDichVu) AS TrungBinhDoanhThu
     FROM PHIEU p
-    WHERE MONTH(p.NgayLap) = @Thang AND YEAR(p.NgayLap) = @Nam AND p.TrangThaiPhieu = N'Hoàn thành'
-		AND p.MaChiNhanh = @MaChiNhanh
+    WHERE MONTH(p.NgayLap) = @Thang AND YEAR(p.NgayLap) = @Nam
+		AND (@MaChiNhanh IS NULL OR p.MaChiNhanh = @MaChiNhanh)
     GROUP BY p.LoaiDichVu
     ORDER BY TongDoanhThu DESC
 END
@@ -396,12 +313,12 @@ BEGIN
         SUM(p.TongTienDichVu) AS TongDoanhThu,
         AVG(p.TongTienDichVu) AS TrungBinhPhieu
     FROM PHIEU p
-    WHERE p.NgayLap >= DATEADD(MONTH, -6, GETDATE()) AND p.MaChiNhanh = @MaChiNhanh AND p.TrangThaiPhieu = N'Hoàn thành'
+    WHERE p.NgayLap >= DATEADD(MONTH, -6, GETDATE()) AND (@MaChiNhanh IS NULL OR p.MaChiNhanh = @MaChiNhanh)
     GROUP BY YEAR(p.NgayLap), MONTH(p.NgayLap)
     ORDER BY Nam DESC, Thang DESC
 END
 GO
-
+exec SP_CN_ThongKeDoanhThu6ThangGanNhat null
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeDoanhThuThang
     @Thang INT,
     @Nam INT,
@@ -420,6 +337,7 @@ BEGIN
     WHERE MONTH(p.NgayLap) = @Thang AND YEAR(p.NgayLap) = @Nam AND p.MaChiNhanh = @MaChiNhanh AND p.TrangThaiPhieu = N'Hoàn thành'
 END
 GO
+
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeSoLuongNhanVien
 AS
 BEGIN
@@ -434,6 +352,224 @@ BEGIN
     LEFT JOIN NHANVIEN nv ON cn.MaChiNhanh = nv.MaChiNhanh
     GROUP BY cn.MaChiNhanh, cn.TenChiNhanh
     ORDER BY cn.TenChiNhanh
+END
+GO
+
+
+DROP PROCEDURE IF EXISTS SP_CN_TaiKhoan_GetLoginInfo
+GO
+
+CREATE OR ALTER PROCEDURE SP_CN_TaiKhoan_GetLoginInfo
+    @TenDangNhap CHAR(10)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT 
+        tk.TenDangNhap,
+        tk.MatKhau,
+        tk.TrangThai,
+
+        -- Thông tin khách hàng (nếu là khách)
+        kh.MaKhachHang,
+        kh.HoTenKhachHang,
+        kh.SoDienThoai,
+        kh.Email,
+        kh.CCCD,
+        kh.GioiTinh     AS KH_GioiTinh,
+        kh.NgaySinh     AS KH_NgaySinh,
+
+        -- Thông tin nhân viên (nếu là NV)
+        nv.MaNhanVien,
+        nv.HoTen        AS NV_HoTen,
+        nv.NgaySinh     AS NV_NgaySinh,
+        nv.GioiTinh     AS NV_GioiTinh,
+        nv.NgayVaoLam,
+        nv.ChucVu,
+        nv.MaChiNhanh,
+
+        -- Cột role cho FE (backend vẫn có thể tự map nếu muốn)
+        CASE 
+            WHEN nv.MaNhanVien IS NOT NULL THEN
+                CASE nv.ChucVu
+                    WHEN N'Bác sĩ'              THEN 'veterinarian'
+                    WHEN N'Tiếp tân - Bán hàng' THEN 'receptionist'
+                    WHEN N'Quản lý'             THEN 'manager'
+                    WHEN N'Giám đốc'            THEN 'director'
+                    ELSE 'unknown'
+                END
+            WHEN kh.MaKhachHang IS NOT NULL THEN 'customer'
+            ELSE 'unknown'
+        END AS VaiTroHeThong
+    FROM TAIKHOAN tk
+    LEFT JOIN KHACHHANG kh 
+        ON tk.TenDangNhap = kh.TenDangNhap
+    LEFT JOIN NHANVIEN nv
+        ON tk.TenDangNhap = nv.TenDangNhap
+    WHERE tk.TenDangNhap = @TenDangNhap;
+END;
+GO
+
+--------------------------------------------------------------------
+GO
+CREATE OR ALTER PROCEDURE SP_CN_ThongKeTiemPhongBacSi
+    @MaChiNhanh CHAR(10),
+    @Thang INT,
+    @Nam INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT 
+        NV.MaNhanVien AS MaBacSi,
+        NV.HoTen AS HoTenBacSi,
+        COUNT(DISTINCT PT.MaPhieuTiemPhong) AS SoLuotTiem,
+        SUM(PT.TongTienTiem) AS DoanhThu
+    FROM PHIEUTIEMPHONG PT
+    JOIN PHIEU P ON PT.MaPhieuTiemPhong = P.MaPhieu
+    JOIN NHANVIEN NV ON P.MaNhanVienBacSi = NV.MaNhanVien
+    WHERE (@MaChiNhanh IS NULL OR P.MaChiNhanh = @MaChiNhanh)
+      AND P.LoaiDichVu = N'Tiêm phòng'
+      AND MONTH(P.NgayLap) = @Thang
+      AND YEAR(P.NgayLap) = @Nam
+    GROUP BY NV.MaNhanVien, NV.HoTen
+    ORDER BY DoanhThu DESC;
+END
+GO
+
+CREATE OR ALTER PROCEDURE SP_CN_ThongKeKhamBenhBacSi
+    @MaChiNhanh CHAR(10),
+    @Thang INT,
+    @Nam INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT 
+        NV.MaNhanVien AS MaBacSi,
+        NV.HoTen AS HoTenBacSi,
+        COUNT(DISTINCT P.MaPhieu) AS SoLuotKham,
+        SUM(P.TongTienDichVu) AS DoanhThu
+    FROM PHIEU P
+    JOIN NHANVIEN NV ON P.MaNhanVienBacSi = NV.MaNhanVien
+    WHERE (@MaChiNhanh IS NULL OR P.MaChiNhanh = @MaChiNhanh)
+      AND P.LoaiDichVu = N'Khám bệnh'
+      AND MONTH(P.NgayLap) = @Thang
+      AND YEAR(P.NgayLap) = @Nam
+    GROUP BY NV.MaNhanVien, NV.HoTen
+    ORDER BY DoanhThu DESC;
+END
+GO
+
+
+CREATE OR ALTER PROCEDURE SP_CN_ThongKeDoanhThuSanPham
+    @MaChiNhanh CHAR(10),
+    @Thang INT,
+    @Nam INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT 
+        SP.MaSanPham,
+        SP.TenHang,
+        SUM(PMHSP.SoLuongMua) AS SoLuongBan,
+        SUM(PMH.TongTienSanPham) AS DoanhThu
+    FROM PHIEUMUAHANG_SANPHAM PMHSP
+    JOIN PHIEUMUAHANG PMH ON PMHSP.MaPhieuMuaHang = PMH.MaPhieuMuaHang
+    JOIN PHIEU P ON PMH.MaPhieuMuaHang = P.MaPhieu
+    JOIN SANPHAM SP ON PMHSP.MaSanPham = SP.MaSanPham
+     WHERE (@MaChiNhanh IS NULL OR P.MaChiNhanh = @MaChiNhanh)
+      AND P.LoaiDichVu = N'Mua hàng'
+      AND MONTH(P.NgayLap) = @Thang
+      AND YEAR(P.NgayLap) = @Nam
+    GROUP BY SP.MaSanPham, SP.TenHang
+    ORDER BY DoanhThu DESC;
+END
+GO
+
+CREATE OR ALTER PROCEDURE SP_CN_ThongKeDoanhThuThuoc
+    @MaChiNhanh CHAR(10),
+    @Thang INT,
+    @Nam INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT 
+        T.MaThuoc,
+        T.TenThuoc,
+        SUM(CT.SoLuongThuocMua) AS SoLuongBan,
+        SUM(CT.SoLuongThuocMua * T.GiaThuoc) AS DoanhThu
+    FROM CHITIETTOATHUOC CT
+    JOIN TOATHUOC TT ON CT.MaToaThuoc = TT.MaToaThuoc
+    JOIN PHIEUKHAMBENH PK ON TT.MaPhieuKham = PK.MaPhieuKham
+    JOIN PHIEU P ON PK.MaPhieuKham = P.MaPhieu
+    JOIN THUOC T ON CT.MaThuoc = T.MaThuoc
+     WHERE (@MaChiNhanh IS NULL OR P.MaChiNhanh = @MaChiNhanh)
+      AND P.LoaiDichVu = N'Khám bệnh'
+      AND MONTH(P.NgayLap) = @Thang
+      AND YEAR(P.NgayLap) = @Nam
+    GROUP BY T.MaThuoc, T.TenThuoc
+    ORDER BY DoanhThu DESC;
+END
+GO
+
+
+CREATE OR ALTER PROCEDURE SP_CN_ThongKeDoanhThuVacXin
+    @MaChiNhanh CHAR(10),
+    @Thang INT,
+    @Nam INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT 
+        VX.MaVacXin,
+        VX.TenVacXin,
+        COUNT(CT.MaVacXin) AS SoLuongBan,            -- số lần đã sử dụng
+        COUNT(CT.MaVacXin) * VX.GiaBanVacXin AS DoanhThu  -- doanh thu = số lần * giá 1 liều
+    FROM CHITIETPHIEUTIEM CT
+    JOIN PHIEUTIEMPHONG PT ON CT.MaPhieuTiemPhong = PT.MaPhieuTiemPhong
+    JOIN PHIEU P ON PT.MaPhieuTiemPhong = P.MaPhieu
+    JOIN VACXIN VX ON CT.MaVacXin = VX.MaVacXin
+     WHERE (@MaChiNhanh IS NULL OR P.MaChiNhanh = @MaChiNhanh)
+      AND P.LoaiDichVu = N'Tiêm phòng'
+      AND MONTH(P.NgayLap) = @Thang
+      AND YEAR(P.NgayLap) = @Nam
+    GROUP BY VX.MaVacXin, VX.TenVacXin, VX.GiaBanVacXin
+    ORDER BY DoanhThu DESC;
+END
+GO
+
+---------------------------------------------------------------------
+
+CREATE OR ALTER PROCEDURE SP_CN_DanhSachThuCungTiem
+    @MaChiNhanh CHAR(10),
+    @Thang INT,
+    @Nam INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT DISTINCT 
+        TC.MaThuCung,
+        TC.TenThuCung,
+        TC.Loai,
+        TC.Giong,
+        TC.NgaySinh,
+        TC.GioiTinh,
+        PT.NgayGioHen AS NgayTiem,
+        GX.TenGoi AS GoiTiem
+    FROM PHIEUTIEMPHONG PTP
+    INNER JOIN PHIEU P ON PTP.MaPhieuTiemPhong = P.MaPhieu
+    INNER JOIN LICHHEN PT ON PT.MaLichHen = P.MaLichHen
+    INNER JOIN THUCUNG TC ON TC.MaThuCung = PTP.MaThuCung
+    INNER JOIN GOITIEMPHONG GX ON GX.MaGoiTiem = PTP.MaGoiTiem
+     WHERE (@MaChiNhanh IS NULL OR P.MaChiNhanh = @MaChiNhanh)
+      AND MONTH(P.NgayLap) = @Thang
+      AND YEAR(P.NgayLap) = @Nam
+    ORDER BY TC.TenThuCung;
 END
 GO
 
