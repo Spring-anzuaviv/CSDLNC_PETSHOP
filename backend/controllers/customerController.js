@@ -248,38 +248,22 @@ export const addPet = async (req, res) => {
 export const searchAppointments = async (req, res) => {
   try {
     const { id } = req.params;
-    const { serviceType, page = 1, pageSize = 20 } = req.query;
+    const { search, page = 1, pageSize = 20 } = req.query;
 
     if (!id) {
       return res.status(400).json({ success: false, message: "Thiếu mã khách hàng" });
     }
 
-    // Normalize serviceType input to match DB values or pass exact value if UI sends it correct
-    // "kham" -> "Khám bệnh", "tiem" -> "Tiêm phòng", "mua" -> "Mua hàng"
-    // Or just clean input
-    let _serviceType = null;
-    if (serviceType) {
-        const lowerType = serviceType.toLowerCase();
-        if (lowerType.includes("khám") || lowerType === "kham") _serviceType = "Khám bệnh";
-        else if (lowerType.includes("tiêm") || lowerType === "tiem") _serviceType = "Tiêm phòng";
-        else if (lowerType.includes("mua") || lowerType === "mua") _serviceType = "Mua hàng";
-        else _serviceType = serviceType; // Fallback to raw if matches exact
-    }
-
     const pool = await poolPromise;
     const result = await pool.request()
         .input("MaKhachHang", sql.Char(10), id)
-        .input("LoaiDichVu", sql.NVarChar(20), _serviceType)
+        .input("SearchTerm", sql.NVarChar(100), search || null)
         .input("Page", sql.Int, parseInt(page))
         .input("PageSize", sql.Int, parseInt(pageSize))
-        .execute("sp_SearchAppointmentsByService");
+        .execute("sp_SearchAppointments"); // New SP
 
-    // Result sets: 
-    // Usually SP with pagination returns records. If using count(*) over(), it's in the row.
-    // Let's assume SP returns columns including TotalCount as designed in plan.
-    
     const items = result.recordset;
-    const total = items.length > 0 ? items[0].TotalCount : 0; // Assuming TotalCount is in dataset
+    const total = items.length > 0 ? items[0].Total : 0; // Total column from SP
 
     res.json({
         success: true,

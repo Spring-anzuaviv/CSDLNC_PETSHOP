@@ -18,6 +18,9 @@ export default function BookAppointment() {
   // Booking Data State
   const [branches, setBranches] = useState([])
   const [pets, setPets] = useState([])
+  const [doctors, setDoctors] = useState([])
+  const [availableSlots, setAvailableSlots] = useState([])
+
   const [bookingLoading, setBookingLoading] = useState(false)
   const [bookingMessage, setBookingMessage] = useState({ type: "", text: "" })
 
@@ -32,7 +35,9 @@ export default function BookAppointment() {
   const [formData, setFormData] = useState({
     MaChiNhanh: "",
     MaThuCung: "",
-    NgayGioHen: "",
+    MaNhanVien: "",
+    NgayKham: "", // Date YYYY-MM-DD
+    GioKham: "", // Time HH:mm
   })
 
   // ================= API CALLS =================
@@ -50,7 +55,7 @@ export default function BookAppointment() {
         page: page.toString(),
         pageSize: pagination.pageSize.toString()
       })
-      if (search) params.append("serviceType", search)
+      if (search) params.append("search", search)
 
       const res = await fetch(`http://localhost:5000/api/customers/${customerId}/appointments?${params.toString()}`, {
         headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` }
@@ -71,29 +76,6 @@ export default function BookAppointment() {
       console.error("Failed to fetch appointments:", error)
     } finally {
       setLoading(false)
-    }
-  }
-
-  const fetchSuggestions = async (query) => {
-    if (!query || !query.trim()) {
-      setSuggestions([])
-      return
-    }
-    try {
-      const userStr = localStorage.getItem("user")
-      const user = JSON.parse(userStr)
-      const customerId = user.MaKhachHang || user.id
-
-      const res = await fetch(`http://localhost:5000/api/customers/${customerId}/appointments/suggest?query=${encodeURIComponent(query)}`, {
-        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` }
-      })
-      const data = await res.json()
-      if (data.success) {
-        setSuggestions(data.data)
-        setShowSuggestions(true)
-      }
-    } catch (error) {
-      console.error("Failed to fetch suggestions:", error)
     }
   }
 
@@ -123,8 +105,101 @@ export default function BookAppointment() {
     }
   }
 
+  const fetchDoctors = async (branchId) => {
+    if (!branchId) {
+      setDoctors([]);
+      return;
+    }
+    try {
+      const res = await fetch(`http://localhost:5000/api/appointments/doctors/${branchId}`, {
+        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` }
+      });
+      const data = await res.json();
+      if (data.success) setDoctors(data.data);
+    } catch (error) {
+      console.error("Failed to fetch doctors", error);
+    }
+  };
+
+  const fetchSchedule = async (doctorId, date) => {
+    if (!doctorId || !date) {
+      setAvailableSlots([]);
+      return;
+    }
+    try {
+      const res = await fetch(`http://localhost:5000/api/appointments/schedule/${doctorId}?date=${date}`, {
+        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` }
+      });
+      const data = await res.json();
+      if (data.success) {
+        // Generate slots
+        const { workingHours, bookedSlots } = data.data;
+        if (!workingHours) return;
+
+        console.log("Working Hours:", workingHours); // Debug
+
+        // Helper to normalize time to a specific date for comparison
+        const normalizeTime = (input) => {
+          const d = new Date(input);
+          if (isNaN(d.getTime())) {
+            // Try manual parse if strictly HH:mm:ss
+            const [h, m, s] = String(input).split(':');
+            const now = new Date();
+            now.setHours(h, m, s || 0, 0);
+            return now;
+          }
+          return d;
+        };
+
+        const startDate = normalizeTime(workingHours.GioBatDau);
+        const endDate = normalizeTime(workingHours.GioKetThuc);
+
+        const baseDate = new Date();
+        baseDate.setHours(0, 0, 0, 0);
+
+        const start = new Date(baseDate);
+        start.setHours(startDate.getUTCHours(), startDate.getUTCMinutes(), 0, 0); // Use UTC if time comes as Z
+
+        start.setHours(startDate.getHours(), startDate.getMinutes(), 0, 0);
+
+        const end = new Date(baseDate);
+        end.setHours(endDate.getHours(), endDate.getMinutes(), 0, 0);
+
+        const slots = [];
+
+        // Loop every 30 mins
+        let current = new Date(start);
+        while (current < end) {
+          const timeString = current.toTimeString().substring(0, 5); // "HH:mm"
+
+          // Check if booked
+          const isBooked = bookedSlots.some(bs => {
+            const bookedDate = new Date(bs);
+            const bookedH = bookedDate.getHours();
+            const bookedM = bookedDate.getMinutes();
+            return bookedH === current.getHours() && bookedM === current.getMinutes();
+          });
+
+          if (!isBooked) {
+            slots.push(timeString);
+          }
+
+          current.setMinutes(current.getMinutes() + 30);
+        }
+        setAvailableSlots(slots);
+      }
+    } catch (error) {
+      console.error("Failed to fetch schedule", error);
+    }
+  };
+
   const submitBooking = async (e) => {
     e.preventDefault();
+    if (!formData.GioKham) {
+      setBookingMessage({ type: "error", text: "Vui lòng chọn giờ khám" });
+      return;
+    }
+
     setBookingLoading(true);
     setBookingMessage({ type: "", text: "" });
 
@@ -137,7 +212,8 @@ export default function BookAppointment() {
         maKhachHang: customerId,
         maChiNhanh: formData.MaChiNhanh,
         maThuCung: formData.MaThuCung,
-        ngayGioHen: formData.NgayGioHen
+        maNhanVien: formData.MaNhanVien,
+        ngayGioHen: `${formData.NgayKham}T${formData.GioKham}:00`
       }
 
       const res = await fetch(`http://localhost:5000/api/appointments`, {
@@ -154,7 +230,7 @@ export default function BookAppointment() {
       if (res.ok && data.success) {
         setBookingMessage({ type: "success", text: "Đặt lịch thành công!" });
         setShowForm(false);
-        setFormData({ MaChiNhanh: "", MaThuCung: "", NgayGioHen: "" });
+        setFormData({ MaChiNhanh: "", MaThuCung: "", MaNhanVien: "", NgayKham: "", GioKham: "" });
         fetchAppointments(searchTerm, 1);
       } else {
         setBookingMessage({ type: "error", text: data.message || "Đặt lịch thất bại" });
@@ -174,10 +250,23 @@ export default function BookAppointment() {
   }, [])
 
   useEffect(() => {
-    if (showForm) {
-      fetchBookingData();
-    }
+    if (showForm) fetchBookingData();
   }, [showForm])
+
+  useEffect(() => {
+    setFormData(prev => ({ ...prev, MaNhanVien: "", NgayKham: "", GioKham: "" }));
+    setDoctors([]);
+    if (formData.MaChiNhanh) fetchDoctors(formData.MaChiNhanh);
+  }, [formData.MaChiNhanh])
+
+  useEffect(() => {
+    setFormData(prev => ({ ...prev, GioKham: "" })); // Reset time when doctor/date changes
+    setAvailableSlots([]);
+    if (formData.MaNhanVien && formData.NgayKham) {
+      fetchSchedule(formData.MaNhanVien, formData.NgayKham);
+    }
+  }, [formData.MaNhanVien, formData.NgayKham])
+
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -197,7 +286,25 @@ export default function BookAppointment() {
     return () => clearTimeout(timer)
   }, [searchTerm])
 
-  // ================= HANDLERS =================
+  // Predefined Service Types for suggestion
+  const SERVICE_TYPES = [
+    "Khám bệnh", "Tiêm phòng", "Mua hàng",
+  ];
+
+  const fetchSuggestions = (query) => {
+    if (!query) {
+      setSuggestions([]);
+      return;
+    }
+    const filtered = SERVICE_TYPES.filter(type =>
+      type.toLowerCase().includes(query.toLowerCase())
+    );
+    setSuggestions(filtered.map(s => ({ label: s, value: s })));
+    setShowSuggestions(filtered.length > 0);
+  };
+
+  // Handlers for Pagination & Search (Copied from original)
+  const handlePageChange = (newPage) => fetchAppointments(searchTerm, newPage)
 
   const handleSearchSubmit = (e) => {
     e.preventDefault()
@@ -208,10 +315,6 @@ export default function BookAppointment() {
   const handleSuggestionClick = (item) => {
     setSearchTerm(item.value)
     setShowSuggestions(false)
-  }
-
-  const handlePageChange = (newPage) => {
-    fetchAppointments(searchTerm, newPage)
   }
 
   // ================= RENDER =================
@@ -229,7 +332,7 @@ export default function BookAppointment() {
         </span>
       )
     },
-    { key: "LoaiDichVu", label: "Loại dịch vụ" },
+    { key: "TenThuCung", label: "Tên thú cưng" }
   ]
 
   return (
@@ -255,23 +358,13 @@ export default function BookAppointment() {
         <form onSubmit={handleSearchSubmit}>
           <input
             type="text"
-            placeholder="Tìm theo loại dịch vụ (kh, ti, mu...)"
+            placeholder="Tìm theo tên thú cưng..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            onFocus={() => searchTerm && setShowSuggestions(true)}
             className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
           />
           <button type="submit" className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-primary">🔍</button>
         </form>
-        {showSuggestions && suggestions.length > 0 && (
-          <ul className="absolute top-full left-0 right-0 bg-white border border-border rounded-lg shadow-lg mt-1 z-50 max-h-60 overflow-auto">
-            {suggestions.map((item, idx) => (
-              <li key={idx} onClick={() => handleSuggestionClick(item)} className="px-4 py-2 hover:bg-gray-100 cursor-pointer text-foreground">
-                {item.label}
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
 
       {showForm && (
@@ -280,9 +373,8 @@ export default function BookAppointment() {
           <form onSubmit={submitBooking} className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField
               label="Chi nhánh"
-              name="maChiNhanh"
+              name="MaChiNhanh"
               type="select"
-              // Fix accessing formData with PascalCase keys
               value={formData.MaChiNhanh}
               onChange={(e) => setFormData({ ...formData, MaChiNhanh: e.target.value })}
               options={[{ value: "", label: "-- Chọn chi nhánh --" }, ...branches.map(b => ({ value: b.MaChiNhanh, label: b.TenChiNhanh }))]}
@@ -297,14 +389,53 @@ export default function BookAppointment() {
               options={[{ value: "", label: "-- Chọn thú cưng --" }, ...pets.map(p => ({ value: p.MaThuCung, label: p.TenThuCung }))]}
               required
             />
+
+            {/* Doctor Selection */}
             <FormField
-              label="Ngày giờ hẹn"
-              name="NgayGioHen"
-              type="datetime-local"
-              value={formData.NgayGioHen}
-              onChange={(e) => setFormData({ ...formData, NgayGioHen: e.target.value })}
+              label="Bác sĩ"
+              name="MaNhanVien"
+              type="select"
+              value={formData.MaNhanVien}
+              onChange={(e) => setFormData({ ...formData, MaNhanVien: e.target.value })}
+              options={[{ value: "", label: "-- Chọn bác sĩ --" }, ...doctors.map(d => ({ value: d.MaNhanVien, label: d.HoTen }))]}
               required
+              disabled={!formData.MaChiNhanh}
             />
+
+            {/* Date Selection */}
+            <div>
+              <label className="block text-sm font-medium text-muted-foreground mb-1">Ngày Khám</label>
+              <input
+                type="date"
+                className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground focus:ring-2 focus:ring-primary focus:outline-none"
+                value={formData.NgayKham}
+                onChange={(e) => setFormData({ ...formData, NgayKham: e.target.value })}
+                required
+              />
+            </div>
+
+            {/* Time Slot Selection */}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-muted-foreground mb-1">Giờ Khám</label>
+              {availableSlots.length > 0 ? (
+                <div className="grid grid-cols-4 md:grid-cols-6 gap-2 max-h-40 overflow-y-auto p-2 border border-border rounded-lg">
+                  {availableSlots.map(time => (
+                    <button
+                      key={time}
+                      type="button"
+                      onClick={() => setFormData({ ...formData, GioKham: time })}
+                      className={`px-2 py-1 text-sm rounded border ${formData.GioKham === time ? 'bg-primary text-white border-primary' : 'bg-white hover:bg-gray-50 border-gray-200 text-gray-700'}`}
+                    >
+                      {time}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-gray-500 italic">
+                  {formData.MaNhanVien && formData.NgayKham ? "Không có lịch trống hoặc chưa chọn ngày." : "Vui lòng chọn Bác sĩ và Ngày."}
+                </p>
+              )}
+            </div>
 
             <div className="col-span-full flex gap-2 pt-4">
               <button type="submit" disabled={bookingLoading} className="flex-1 py-2 bg-primary text-white rounded hover:bg-primary-dark disabled:opacity-50">
