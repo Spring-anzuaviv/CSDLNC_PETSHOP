@@ -418,3 +418,50 @@ export const submitReview = async (req, res) => {
         res.status(400).json({ success: false, message });
     }
 };
+
+// ================== DASHBOARD STATS ==================
+export const getDashboardStats = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!id) {
+            return res.status(400).json({ success: false, message: "Thiếu mã khách hàng" });
+        }
+
+        const pool = await poolPromise;
+        
+        // 1. Count pets
+        const petsResult = await pool.request()
+            .input("MaKhachHang", sql.Char(10), id)
+            .query("SELECT COUNT(*) AS SoLuong FROM THUCUNG WHERE MaKhachHang = @MaKhachHang");
+        
+        // 2. Count upcoming confirmed appointments
+        const appointmentsResult = await pool.request()
+            .input("MaKhachHang", sql.Char(10), id)
+            .query(`
+                SELECT COUNT(*) AS SoLuong 
+                FROM LICHHEN 
+                WHERE MaKhachHang = @MaKhachHang 
+                AND TrangThai = N'Đã xác nhận'
+                AND NgayGioHen >= GETDATE()
+            `);
+        
+        // 3. Get loyalty points from THEHOIVIEN
+        const loyaltyResult = await pool.request()
+            .input("MaKhachHang", sql.Char(10), id)
+            .query("SELECT DiemLoyalty, Cap FROM THEHOIVIEN WHERE MaKhachHang = @MaKhachHang");
+
+        res.json({
+            success: true,
+            data: {
+                soThuCung: petsResult.recordset[0]?.SoLuong || 0,
+                lichHenSapToi: appointmentsResult.recordset[0]?.SoLuong || 0,
+                diemLoyalty: loyaltyResult.recordset[0]?.DiemLoyalty || 0,
+                capHoiVien: loyaltyResult.recordset[0]?.Cap || 'Chưa có'
+            }
+        });
+
+    } catch (err) {
+        console.error("❌ Lỗi lấy thống kê dashboard:", err);
+        res.status(500).json({ success: false, message: "Lỗi server" });
+    }
+};

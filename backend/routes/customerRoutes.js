@@ -17,5 +17,8 @@ router.get("/:id/reviewable-tickets", authMiddleware, customerController.getRevi
 router.get("/tickets/:ticketId/employees", authMiddleware, customerController.getTicketEmployees);
 router.post("/:id/reviews", authMiddleware, customerController.submitReview);
 
+// Dashboard stats
+router.get("/:id/dashboard-stats", authMiddleware, customerController.getDashboardStats);
+
 export default router;
 
