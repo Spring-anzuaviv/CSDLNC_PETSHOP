@@ -1046,3 +1046,152 @@ BEGIN
     CREATE NONCLUSTERED INDEX IDX_SPCN_Product ON SANPHAM_CHINHANH(MaSanPham) INCLUDE (SoLuong);
 END
 GO
+
+
+--========================================ĐÁNH GIÁ========================================
+-- Index for faster lookups
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IDX_PHIEU_Customer_Status' AND object_id = OBJECT_ID('PHIEU'))
+BEGIN
+    CREATE NONCLUSTERED INDEX IDX_PHIEU_Customer_Status ON PHIEU(MaKhachHang, TrangThaiPhieu)
+    INCLUDE (MaPhieu, LoaiDichVu, NgayLap, TongTienDichVu, MaNhanVienBacSi, MaNhanVienTiepTan_BanHang, MaChiNhanh);
+END
+GO
+
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IDX_DANHGIA_Phieu' AND object_id = OBJECT_ID('DANHGIA'))
+BEGIN
+    CREATE NONCLUSTERED INDEX IDX_DANHGIA_Phieu ON DANHGIA(MaPhieu);
+END
+GO
+
+-- 1. Get Reviewable Tickets for Customer (completed but not yet reviewed)
+IF OBJECT_ID('sp_GetReviewableTickets', 'P') IS NOT NULL DROP PROC sp_GetReviewableTickets
+GO
+CREATE PROCEDURE sp_GetReviewableTickets
+    @MaKhachHang CHAR(10),
+    @Page INT = 1,
+    @PageSize INT = 20
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @Offset INT = (@Page - 1) * @PageSize;
+
+    SELECT 
+        P.MaPhieu,
+        P.LoaiDichVu,
+        P.NgayLap,
+        P.TongTienDichVu,
+        P.TrangThaiPhieu,
+        P.MaChiNhanh,
+        CN.TenChiNhanh,
+        -- Doctor info
+        NV_BS.MaNhanVien AS MaBacSi,
+        NV_BS.HoTen AS TenBacSi,
+        -- Receptionist info  
+        NV_TT.MaNhanVien AS MaTiepTan,
+        NV_TT.HoTen AS TenTiepTan,
+        -- Check if already reviewed
+        CASE WHEN D.MaDanhGia IS NOT NULL THEN 1 ELSE 0 END AS DaDanhGia,
+        D.MaDanhGia,
+        COUNT(*) OVER() AS Total
+    FROM PHIEU P
+    JOIN CHINHANH CN ON P.MaChiNhanh = CN.MaChiNhanh
+    LEFT JOIN NHANVIEN NV_BS ON P.MaNhanVienBacSi = NV_BS.MaNhanVien
+    LEFT JOIN NHANVIEN NV_TT ON P.MaNhanVienTiepTan_BanHang = NV_TT.MaNhanVien
+    LEFT JOIN DANHGIA D ON P.MaPhieu = D.MaPhieu AND D.MaKhachHang = @MaKhachHang
+    WHERE P.MaKhachHang = @MaKhachHang
+    AND P.TrangThaiPhieu = N'Đã thanh toán' -- Only completed tickets
+    ORDER BY P.NgayLap DESC
+    OFFSET @Offset ROWS
+    FETCH NEXT @PageSize ROWS ONLY;
+END
+GO
+
+-- 2. Get Employees for a specific Ticket
+IF OBJECT_ID('sp_GetTicketEmployees', 'P') IS NOT NULL DROP PROC sp_GetTicketEmployees
+GO
+CREATE PROCEDURE sp_GetTicketEmployees
+    @MaPhieu CHAR(10)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    
+    SELECT 
+        NV.MaNhanVien,
+        NV.HoTen,
+        NV.ChucVu,
+        CASE 
+            WHEN P.MaNhanVienBacSi = NV.MaNhanVien THEN N'Bác sĩ'
+            WHEN P.MaNhanVienTiepTan_BanHang = NV.MaNhanVien THEN N'Tiếp tân'
+            ELSE NV.ChucVu
+        END AS VaiTro
+    FROM PHIEU P
+    JOIN NHANVIEN NV ON NV.MaNhanVien IN (P.MaNhanVienBacSi, P.MaNhanVienTiepTan_BanHang)
+    WHERE P.MaPhieu = @MaPhieu
+    AND (P.MaNhanVienBacSi IS NOT NULL OR P.MaNhanVienTiepTan_BanHang IS NOT NULL);
+END
+GO
+
+-- 3. Submit Review (with employee ratings)
+IF OBJECT_ID('sp_SubmitReview', 'P') IS NOT NULL DROP PROC sp_SubmitReview
+GO
+CREATE PROCEDURE sp_SubmitReview
+    @MaKhachHang CHAR(10),
+    @MaPhieu CHAR(10),
+    @DiemChatLuong INT, -- 1-5
+    @MucDoHaiLong NVARCHAR(20), -- 'Hài lòng', 'Bình thường', 'Không hài lòng'
+    @BinhLuan NVARCHAR(500),
+    @EmployeeRatingsJSON NVARCHAR(MAX) -- JSON: [{"MaNhanVien": "...", "DiemDanhGia": 5, "NhanXet": "..."}]
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        -- 1. Check if already reviewed
+        IF EXISTS (SELECT 1 FROM DANHGIA WHERE MaPhieu = @MaPhieu AND MaKhachHang = @MaKhachHang)
+        BEGIN
+            THROW 50000, N'Bạn đã đánh giá phiếu này rồi.', 1;
+        END
+
+        -- 2. Validate ticket belongs to customer and is completed
+        IF NOT EXISTS (
+            SELECT 1 FROM PHIEU 
+            WHERE MaPhieu = @MaPhieu 
+            AND MaKhachHang = @MaKhachHang 
+            AND TrangThaiPhieu = N'Đã thanh toán'
+        )
+        BEGIN
+            THROW 50000, N'Phiếu không hợp lệ hoặc chưa hoàn thành.', 1;
+        END
+
+        -- 3. Generate Review ID
+        DECLARE @MaDanhGia CHAR(10);
+        SELECT TOP 1 @MaDanhGia = MaDanhGia FROM DANHGIA WITH (UPDLOCK, SERIALIZABLE) ORDER BY MaDanhGia DESC;
+        SET @MaDanhGia = CASE WHEN @MaDanhGia IS NULL THEN 'DG00000001' ELSE 'DG' + RIGHT('00000000' + CAST(CAST(SUBSTRING(@MaDanhGia, 3, 8) AS INT) + 1 AS VARCHAR(8)), 8) END;
+
+        -- 4. Insert Main Review
+        INSERT INTO DANHGIA (MaDanhGia, DiemChatLuong, MucDoHaiLong, BinhLuan, MaKhachHang, MaPhieu)
+        VALUES (@MaDanhGia, @DiemChatLuong, @MucDoHaiLong, @BinhLuan, @MaKhachHang, @MaPhieu);
+
+        -- 5. Insert Employee Ratings from JSON
+        INSERT INTO DANHGIA_NHANVIEN (MaNhanVien, MaDanhGia, DiemDanhGia, NhanXet)
+        SELECT 
+            JSON_VALUE(value, '$.MaNhanVien'),
+            @MaDanhGia,
+            CAST(JSON_VALUE(value, '$.DiemDanhGia') AS INT),
+            JSON_VALUE(value, '$.NhanXet')
+        FROM OPENJSON(@EmployeeRatingsJSON);
+
+        -- 6. Return success
+        SELECT @MaDanhGia AS MaDanhGia;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END
+GO

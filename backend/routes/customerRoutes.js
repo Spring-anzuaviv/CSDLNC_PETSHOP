@@ -12,4 +12,10 @@ router.post("/:id/pets", authMiddleware, customerController.addPet);
 router.get("/:id/appointments/suggest", authMiddleware, customerController.suggestServiceTypes);
 router.get("/:id/appointments", authMiddleware, customerController.searchAppointments);
 
+// Review routes
+router.get("/:id/reviewable-tickets", authMiddleware, customerController.getReviewableTickets);
+router.get("/tickets/:ticketId/employees", authMiddleware, customerController.getTicketEmployees);
+router.post("/:id/reviews", authMiddleware, customerController.submitReview);
+
 export default router;
+

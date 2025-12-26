@@ -6,7 +6,7 @@ import PetsList from "@/components/customer/PetsList"
 import BookAppointment from "@/components/customer/BookAppointment"
 import InvoiceHistory from "@/components/customer/InvoiceHistory"
 import ProductList from "@/components/customer/ProductList"
-import ReviewByReceipt from "@/components/customer/ReviewByReceipt"
+import Reviews from "@/components/customer/Reviews"
 import MembershipInfo from "@/components/customer/MembershipInfo"
 import ReceiptDetail from "@/components/customer/ReceiptDetail"
 import RegisteredVaccinePackages from "@/components/customer/RegisteredVaccinePackages"
@@ -77,7 +77,7 @@ export default function CustomerDashboard({ user, onLogout }) {
       case "branches":
         return <BranchInfo />
       case "reviews":
-        return <ReviewByReceipt />
+        return <Reviews customerId={user.MaKhachHang || user.customerId} />
       default:
         return null
     }
