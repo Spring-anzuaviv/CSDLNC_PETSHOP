@@ -5,10 +5,9 @@ import TabsNavigation from "@/components/common/TabsNavigation"
 import PetsList from "@/components/customer/PetsList"
 import BookAppointment from "@/components/customer/BookAppointment"
 import InvoiceHistory from "@/components/customer/InvoiceHistory"
-import LoyaltyCard from "@/components/customer/LoyaltyCard"
 import ProductsWithBranchInventory from "@/components/customer/ProductsWithBranchInventory"
 import ReviewByReceipt from "@/components/customer/ReviewByReceipt"
-import MembershipRegistration from "@/components/customer/MembershipRegistration"
+import MembershipInfo from "@/components/customer/MembershipInfo"
 import ReceiptDetail from "@/components/customer/ReceiptDetail"
 import RegisteredVaccinePackages from "@/components/customer/RegisteredVaccinePackages"
 import BranchInfo from "@/components/customer/BranchInfo"
@@ -70,8 +69,7 @@ export default function CustomerDashboard({ user, onLogout }) {
       case "loyalty":
         return (
           <div className="space-y-6">
-            <MembershipRegistration user={user} />
-            <LoyaltyCard />
+            <MembershipInfo customerId={user.MaKhachHang || user.customerId} />
           </div>
         )
       case "products":

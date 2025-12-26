@@ -860,6 +860,36 @@ BEGIN
 END
 GO
 
+-------------------------------------THẺ HỘI VIÊN------------------------------------
+-- 1. Get Membership Info
+IF OBJECT_ID('sp_GetCustomerMembership', 'P') IS NOT NULL DROP PROC sp_GetCustomerMembership
+GO
+CREATE PROCEDURE sp_GetCustomerMembership
+    @MaKhachHang CHAR(10)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    
+    SELECT 
+        MaThe,
+        Cap,
+        ChiTieuTrenNam,
+        DiemLoyalty
+    FROM THEHOIVIEN
+    WHERE MaKhachHang = @MaKhachHang;
+END
+GO
+
+-- 2. Membership Index (Lightweight)
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IDX_THEHOIVIEN_Customer' AND object_id = OBJECT_ID('THEHOIVIEN'))
+BEGIN
+    CREATE NONCLUSTERED INDEX [IDX_THEHOIVIEN_Customer] ON [dbo].[THEHOIVIEN]
+    (
+        [MaKhachHang] ASC
+    )
+END
+GO
+
 --  Indexes
 IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IDX_PHIEU_Customer' AND object_id = OBJECT_ID('PHIEU'))
 BEGIN
