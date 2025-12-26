@@ -11,7 +11,8 @@ const config = {
     options: {
         encrypt: false,
         enableArithAbort: true,
-        trustServerCertificate: true
+        trustServerCertificate: true,
+        useUTC: false // Fix timezone mismatch
     },
     port: parseInt(process.env.DB_PORT)
 };

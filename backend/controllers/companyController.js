@@ -104,18 +104,40 @@ export const updateVaccinePrice = async (req, res) => {
 
 export const transferEmployee = async (req, res) => {
     try {
-        const { employeeId, newBranchId, effectiveDate } = req.body;
+        const { employeeId, newBranchId } = req.body;
         const pool = await poolPromise;
         await pool
             .request()
             .input('MaNhanVien', sql.Char(10), employeeId)
             .input('MaChiNhanhMoi', sql.Char(10), newBranchId)  
-            .input('NgayBatDau', sql.Date, effectiveDate)
             .execute('SP_DieuDongNhanVien');
         res.json({ message: 'Điều động nhân viên thành công' });
     }
     catch (error) {
         console.error('Lỗi khi điều động nhân viên:', error);
+        res.status(500).json({ message: 'Lỗi server' });
+    }
+};
+
+export const getSystemEmployeesList = async (req, res) => {
+    try {
+        const pool = await poolPromise;
+        const result = await pool.request().execute('SP_ThongKeNhanVien');
+        res.json(result.recordset);
+    } catch (error) {
+        console.error('Lỗi khi lấy danh sách nhân viên hệ thống:', error);
+        res.status(500).json({ message: 'Lỗi server' });
+    }
+};
+/*select * from LSDIEUDONG
+*/
+export const getSystemEmployeeTransfers = async (req, res) => {
+    try {
+        const pool = await poolPromise;
+        const result = await pool.request().execute('SP_LichSuDieuDongNhanVien');
+        res.json(result.recordset);
+    } catch (error) {
+        console.error('Lỗi khi lấy lịch sử điều động nhân viên:', error);
         res.status(500).json({ message: 'Lỗi server' });
     }
 };

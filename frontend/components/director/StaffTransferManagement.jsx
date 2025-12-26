@@ -1,43 +1,87 @@
 "use client"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import DataTable from "@/components/common/DataTable"
 import FormField from "@/components/common/FormField"
-import { mockEmployees, mockBranches, mockStaffTransfers } from "@/lib/mockData"
+import { formatDate } from "@/lib/utils"
+
 
 export default function StaffTransferManagement() {
   const [showForm, setShowForm] = useState(false)
-  const [transfers, setTransfers] = useState(mockStaffTransfers)
+  const [transfers, setTransfers] = useState([])
+  const [employees, setEmployees] = useState([])
+  const [branches, setBranches] = useState([])
   const [formData, setFormData] = useState({
-    ID_NhanVien: "",
-    ID_ChiNhanhMoi: "",
-    NgayDieuDong: "",
+    MaNhanVien: "",
+    MaChiNhanhMoi: "",
   })
 
-  const handleTransfer = (e) => {
-    e.preventDefault()
-    console.log("[Director] Staff transfer:", formData)
-    const employee = mockEmployees.find((e) => e.ID_NhanVien == formData.ID_NhanVien)
-    const newTransfer = {
-      ID_NhanVien: formData.ID_NhanVien,
-      ID_ChiNhanhCu: employee?.ID_ChiNhanh,
-      ID_ChiNhanhMoi: formData.ID_ChiNhanhMoi,
-      NgayBatDau: formData.NgayDieuDong,
-      HoTenNhanVien: employee?.HoTen,
-      ChiNhanhCu: mockBranches.find((b) => b.ID_ChiNhanh === employee?.ID_ChiNhanh)?.TenChiNhanh,
-      ChiNhanhMoi: mockBranches.find((b) => b.ID_ChiNhanh == formData.ID_ChiNhanhMoi)?.TenChiNhanh,
-      TrangThai: "Chờ xác nhận",
+  // Fetch dữ liệu
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [empRes, branchRes, transferRes] = await Promise.all([
+          fetch("http://localhost:5000/api/company/employees").then((res) => res.json()),
+          fetch("http://localhost:5000/api/branches").then((res) => res.json()),
+          fetch("http://localhost:5000/api/company/staff-transfers").then((res) => res.json())
+        ])
+        setEmployees(empRes)
+        setBranches(branchRes.data)
+
+        // Map dữ liệu lịch sử và format ngày
+        const transfersMapped = transferRes.map(t => ({
+          ...t,
+          NgayBatDau: formatDate(t.NgayBatDau),
+          NgayKetThuc: formatDate(t.NgayKetThuc),
+        }))
+        setTransfers(transfersMapped)
+      } catch (error) {
+        console.error("Lỗi khi lấy dữ liệu:", error)
+      }
     }
-    setTransfers([newTransfer, ...transfers])
-    setFormData({ ID_NhanVien: "", ID_ChiNhanhMoi: "", NgayDieuDong: "" })
+    fetchData()
+  }, [])
+
+  // Xử lý điều động nhân viên mới
+  const handleTransfer = async (e) => {
+  e.preventDefault()
+  try {
+    // Gửi yêu cầu điều động nhân viên
+    await fetch("http://localhost:5000/api/company/employees/transfer", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        employeeId: formData.MaNhanVien,
+        newBranchId: formData.MaChiNhanhMoi
+      })
+    })
+
+    // Fetch lại toàn bộ lịch sử điều động từ API
+    const res = await fetch("http://localhost:5000/api/company/staff-transfers")
+    const transferRes = await res.json()
+
+    console.log(transferRes)
+    const transfersMapped = transferRes.map(t => ({
+      ...t,
+      NgayBatDau: t.NgayBatDau ? formatDate(t.NgayBatDau) : formatDate(new Date()),
+      NgayKetThuc: t.NgayKetThuc ? formatDate(t.NgayKetThuc) : "Chưa xác định",
+    }))
+
+    setTransfers(transfersMapped)
+
+    // Reset form
+    setFormData({ MaNhanVien: "", MaChiNhanhMoi: "" })
     setShowForm(false)
+  } catch (error) {
+    console.error("Lỗi khi điều động nhân viên:", error)
   }
+}
 
   const columns = [
-    { key: "HoTenNhanVien", label: "Nhân viên" },
-    { key: "ChiNhanhCu", label: "Chi nhánh cũ" },
-    { key: "ChiNhanhMoi", label: "Chi nhánh mới" },
-    { key: "NgayBatDau", label: "Ngày điều động" },
-    { key: "TrangThai", label: "Trạng thái" },
+    { key: "MaNhanVien", label: "Mã nhân viên" },
+    { key: "HoTen", label: "Họ tên nhân viên" },
+    { key: "NgayBatDau", label: "Ngày bắt đầu" },
+    { key: "NgayKetThuc", label: "Ngày kết thúc" },
+    { key: "TenChiNhanh", label: "Tên chi nhánh" },
   ]
 
   return (
@@ -58,28 +102,20 @@ export default function StaffTransferManagement() {
           <form onSubmit={handleTransfer} className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField
               label="Chọn nhân viên"
-              name="ID_NhanVien"
+              name="MaNhanVien"
               type="select"
-              value={formData.ID_NhanVien}
-              onChange={(e) => setFormData({ ...formData, ID_NhanVien: e.target.value })}
-              options={mockEmployees.map((e) => ({ value: e.ID_NhanVien, label: `${e.HoTen} (${e.ChucVu})` }))}
+              value={formData.MaNhanVien}
+              onChange={(e) => setFormData({ ...formData, MaNhanVien: e.target.value })}
+              options={employees.map((e) => ({ value: e.MaNhanVien, label: `${e.HoTen} (${e.ChucVu})` }))}
               required
             />
             <FormField
               label="Điều động đến chi nhánh"
-              name="ID_ChiNhanhMoi"
+              name="MaChiNhanhMoi"
               type="select"
-              value={formData.ID_ChiNhanhMoi}
-              onChange={(e) => setFormData({ ...formData, ID_ChiNhanhMoi: e.target.value })}
-              options={mockBranches.map((b) => ({ value: b.ID_ChiNhanh, label: b.TenChiNhanh }))}
-              required
-            />
-            <FormField
-              label="Ngày điều động"
-              name="NgayDieuDong"
-              type="date"
-              value={formData.NgayDieuDong}
-              onChange={(e) => setFormData({ ...formData, NgayDieuDong: e.target.value })}
+              value={formData.MaChiNhanhMoi}
+              onChange={(e) => setFormData({ ...formData, MaChiNhanhMoi: e.target.value })}
+              options={branches.map((b) => ({ value: b.MaChiNhanh, label: b.TenChiNhanh }))}
               required
             />
             <div className="col-span-full flex gap-2">

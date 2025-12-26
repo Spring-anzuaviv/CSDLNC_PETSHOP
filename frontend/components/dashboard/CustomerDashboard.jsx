@@ -5,13 +5,11 @@ import TabsNavigation from "@/components/common/TabsNavigation"
 import PetsList from "@/components/customer/PetsList"
 import BookAppointment from "@/components/customer/BookAppointment"
 import InvoiceHistory from "@/components/customer/InvoiceHistory"
-import LoyaltyCard from "@/components/customer/LoyaltyCard"
 import ProductsWithBranchInventory from "@/components/customer/ProductsWithBranchInventory"
 import ReviewByReceipt from "@/components/customer/ReviewByReceipt"
-import MembershipRegistration from "@/components/customer/MembershipRegistration"
-import ExamReceiptDetail from "@/components/customer/ExamReceiptDetail"
+import MembershipInfo from "@/components/customer/MembershipInfo"
+import ReceiptDetail from "@/components/customer/ReceiptDetail"
 import RegisteredVaccinePackages from "@/components/customer/RegisteredVaccinePackages"
-import VaccinePackageDetails from "@/components/customer/VaccinePackageDetails"
 import BranchInfo from "@/components/customer/BranchInfo"
 import VaccinePackageRegistration from "@/components/customer/VaccinePackageRegistration"
 import PersonalInfoUpdate from "@/components/customer/PersonalInfoUpdate"
@@ -20,17 +18,17 @@ export default function CustomerDashboard({ user, onLogout }) {
   const [activeTab, setActiveTab] = useState("overview")
 
   const tabs = [
-    { id: "overview", label: "Tổng quan", icon: "📊" },
-    { id: "profile", label: "Hồ sơ", icon: "👤" },
-    { id: "pets", label: "Thú cưng", icon: "🐾" },
-    { id: "appointments", label: "Lịch khám", icon: "📅" },
-    { id: "vaccinePackages", label: "Gói tiêm", icon: "💉" },
-    { id: "invoices", label: "Hóa đơn", icon: "💰" },
-    { id: "receipts", label: "Phiếu chi tiết", icon: "📋" },
-    { id: "loyalty", label: "Hội viên", icon: "⭐" },
-    { id: "products", label: "Sản phẩm", icon: "🛍️" },
-    { id: "branches", label: "Chi nhánh", icon: "🏢" },
-    { id: "reviews", label: "Đánh giá", icon: "💬" },
+    { id: "overview", label: "Tổng quan", icon: "" },
+    { id: "profile", label: "Hồ sơ", icon: "" },
+    { id: "pets", label: "Thú cưng", icon: "" },
+    { id: "appointments", label: "Lịch khám", icon: "" },
+    { id: "vaccinePackages", label: "Gói tiêm", icon: "" },
+    { id: "invoices", label: "Hóa đơn", icon: "" },
+    { id: "receipts", label: "Phiếu chi tiết", icon: "" },
+    { id: "loyalty", label: "Hội viên", icon: "" },
+    { id: "products", label: "Sản phẩm", icon: "" },
+    { id: "branches", label: "Chi nhánh", icon: "" },
+    { id: "reviews", label: "Đánh giá", icon: "" },
   ]
 
   const renderContent = () => {
@@ -61,20 +59,17 @@ export default function CustomerDashboard({ user, onLogout }) {
       case "vaccinePackages":
         return (
           <div className="space-y-6">
-            <VaccinePackageRegistration />
-            <RegisteredVaccinePackages />
-            <VaccinePackageDetails />
+            <VaccinePackageRegistration customerId={user?.MaKhachHang} />
           </div>
         )
       case "invoices":
-        return <InvoiceHistory />
+        return <InvoiceHistory customerId={user.MaKhachHang || user.customerId} />
       case "receipts":
-        return <ExamReceiptDetail />
+        return <ReceiptDetail />
       case "loyalty":
         return (
           <div className="space-y-6">
-            <MembershipRegistration user={user} />
-            <LoyaltyCard />
+            <MembershipInfo customerId={user.MaKhachHang || user.customerId} />
           </div>
         )
       case "products":
