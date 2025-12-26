@@ -156,11 +156,21 @@ export const giftVounchers = async (req, res) => {
   }
 };
 
-// Lấy danh sách tất cả chi nhánh (cho dropdown đặt lịch)
+// Lấy danh sách tất cả chi nhánh (đầy đủ thông tin)
 export const getAllBranches = async (req, res) => {
   try {
     const pool = await poolPromise;
-    const result = await pool.request().query("SELECT MaChiNhanh, TenChiNhanh, DiaChi FROM CHINHANH ORDER BY TenChiNhanh");
+    const result = await pool.request().query(`
+      SELECT 
+        MaChiNhanh, 
+        TenChiNhanh, 
+        DiaChi, 
+        SoDienThoai,
+        CONVERT(VARCHAR(5), ThoiGianMo, 108) AS ThoiGianMo,
+        CONVERT(VARCHAR(5), ThoiGianDong, 108) AS ThoiGianDong
+      FROM CHINHANH 
+      ORDER BY TenChiNhanh
+    `);
     res.json({ success: true, data: result.recordset });
   } catch (err) {
     console.error("❌ Lỗi lấy danh sách chi nhánh:", err);
@@ -275,6 +285,7 @@ export const getBranchRevenueSummary = async (req, res) => {
   }
 }
 
+/////////////////////////////////////////
 export const findEmployees = async (req, res) => {
   try {
     const { branchId } = req.params;
