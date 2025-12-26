@@ -64,7 +64,7 @@ export default function CustomerDashboard({ user, onLogout }) {
           </div>
         )
       case "invoices":
-        return <InvoiceHistory />
+        return <InvoiceHistory customerId={user.MaKhachHang || user.customerId} />
       case "receipts":
         return <ExamReceiptDetail />
       case "loyalty":

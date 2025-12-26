@@ -334,6 +334,20 @@ VALUES
 ('GT00000002', N'Gói tiêu chuẩn', 12, 10),
 ('GT00000003', N'Gói nâng cao', 12, 15);
 
+select * from HOADON
+select * from HOADON_THUCUNG
+INSERT INTO HOADON_THUCUNG (MaHoaDon, MaThuCung)
+SELECT  h.MaHoaDon,
+        tc.MaThuCung
+FROM HOADON h
+CROSS APPLY (
+    SELECT TOP (1) t.MaThuCung
+    FROM THUCUNG t
+    WHERE t.MaKhachHang = h.MaKhachHang
+    ORDER BY t.MaThuCung
+) tc;
+
+
 INSERT INTO HOADON (MaHoaDon, NgayLap, HinhThucThanhToan, ThanhTien, MaNhanVien, MaKhachHang)
 VALUES
  ('HD00000001', '2025-12-11', N'Tiền mặt',     350000, 'NVTT000001', 'KH00000001'),
@@ -458,6 +472,9 @@ select * from THUCUNG
 select * from NHANVIEN
 select * from CHINHANH
 select * from LICHHEN
+where MaThuCung = 'TC00000052'
 select * from PHIEUTIEMPHONG
 select * from VACXIN
 select * from GOITIEM_VACXIN
+select * from HOADON
+select * from PHIEU
