@@ -232,13 +232,13 @@ export default function VaccinePackageRegistration({ customerId }) {
             onClick={() => setShowCatalog(!showCatalog)}
             className="px-4 py-2 bg-secondary text-secondary-foreground rounded-lg hover:bg-secondary/80 transition"
           >
-            {showCatalog ? "Ẩn danh sách gói" : "🔍 Xem danh sách gói"}
+            {showCatalog ? "Ẩn danh sách gói" : "Xem danh sách gói"}
           </button>
           <button
             onClick={() => setShowForm(!showForm)}
             className="px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark transition"
           >
-            {showForm ? "❌ Hủy đăng ký" : "💉 Đăng ký gói tiêm"}
+            {showForm ? "❌ Hủy đăng ký" : "Đăng ký gói tiêm"}
           </button>
         </div>
       </div>

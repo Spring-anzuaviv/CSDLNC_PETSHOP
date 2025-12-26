@@ -9,7 +9,7 @@ import LoyaltyCard from "@/components/customer/LoyaltyCard"
 import ProductsWithBranchInventory from "@/components/customer/ProductsWithBranchInventory"
 import ReviewByReceipt from "@/components/customer/ReviewByReceipt"
 import MembershipRegistration from "@/components/customer/MembershipRegistration"
-import ExamReceiptDetail from "@/components/customer/ExamReceiptDetail"
+import ReceiptDetail from "@/components/customer/ReceiptDetail"
 import RegisteredVaccinePackages from "@/components/customer/RegisteredVaccinePackages"
 import BranchInfo from "@/components/customer/BranchInfo"
 import VaccinePackageRegistration from "@/components/customer/VaccinePackageRegistration"
@@ -19,17 +19,17 @@ export default function CustomerDashboard({ user, onLogout }) {
   const [activeTab, setActiveTab] = useState("overview")
 
   const tabs = [
-    { id: "overview", label: "Tổng quan", icon: "📊" },
-    { id: "profile", label: "Hồ sơ", icon: "👤" },
-    { id: "pets", label: "Thú cưng", icon: "🐾" },
-    { id: "appointments", label: "Lịch khám", icon: "📅" },
-    { id: "vaccinePackages", label: "Gói tiêm", icon: "💉" },
-    { id: "invoices", label: "Hóa đơn", icon: "💰" },
-    { id: "receipts", label: "Phiếu chi tiết", icon: "📋" },
-    { id: "loyalty", label: "Hội viên", icon: "⭐" },
-    { id: "products", label: "Sản phẩm", icon: "🛍️" },
-    { id: "branches", label: "Chi nhánh", icon: "🏢" },
-    { id: "reviews", label: "Đánh giá", icon: "💬" },
+    { id: "overview", label: "Tổng quan", icon: "" },
+    { id: "profile", label: "Hồ sơ", icon: "" },
+    { id: "pets", label: "Thú cưng", icon: "" },
+    { id: "appointments", label: "Lịch khám", icon: "" },
+    { id: "vaccinePackages", label: "Gói tiêm", icon: "" },
+    { id: "invoices", label: "Hóa đơn", icon: "" },
+    { id: "receipts", label: "Phiếu chi tiết", icon: "" },
+    { id: "loyalty", label: "Hội viên", icon: "" },
+    { id: "products", label: "Sản phẩm", icon: "" },
+    { id: "branches", label: "Chi nhánh", icon: "" },
+    { id: "reviews", label: "Đánh giá", icon: "" },
   ]
 
   const renderContent = () => {
@@ -66,7 +66,7 @@ export default function CustomerDashboard({ user, onLogout }) {
       case "invoices":
         return <InvoiceHistory customerId={user.MaKhachHang || user.customerId} />
       case "receipts":
-        return <ExamReceiptDetail />
+        return <ReceiptDetail />
       case "loyalty":
         return (
           <div className="space-y-6">

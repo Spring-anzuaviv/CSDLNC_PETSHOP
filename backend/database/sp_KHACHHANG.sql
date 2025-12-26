@@ -785,3 +785,88 @@ BEGIN
     END
 END
 GO
+
+-------------------------CHI TIẾT PHIEU TIEM - PHIEU KHÁM BỆNH-------------------------
+-- 1. Get Exam Receipts (Phieu Kham Benh)
+IF OBJECT_ID('sp_GetExamReceipts', 'P') IS NOT NULL DROP PROC sp_GetExamReceipts
+GO
+CREATE PROCEDURE sp_GetExamReceipts
+    @MaKhachHang CHAR(10),
+    @Search NVARCHAR(100) = NULL,
+    @Page INT = 1,
+    @PageSize INT = 20
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @Offset INT = (@Page - 1) * @PageSize;
+
+    SELECT 
+        PK.MaPhieuKham AS MaPhieu,
+        TC.TenThuCung,
+        PK.TrieuChung,
+        PK.ChanDoan,
+        PK.NgayKham,
+        PK.NgayHenTaiKham,
+        COUNT(*) OVER() AS Total
+    FROM PHIEUKHAMBENH PK
+    JOIN PHIEU P ON PK.MaPhieuKham = P.MaPhieu
+    JOIN THUCUNG TC ON PK.MaThuCung = TC.MaThuCung
+    WHERE P.MaKhachHang = @MaKhachHang
+    AND P.TrangThaiPhieu = N'Đã thanh toán' -- Only Paid
+    AND (@Search IS NULL OR TC.TenThuCung LIKE N'%' + @Search + N'%')
+    ORDER BY PK.NgayKham DESC
+    OFFSET @Offset ROWS
+    FETCH NEXT @PageSize ROWS ONLY;
+END
+GO
+
+-- 2. Get Vaccine Receipts (Phieu Tiem Phong)
+IF OBJECT_ID('sp_GetVaccineReceipts', 'P') IS NOT NULL DROP PROC sp_GetVaccineReceipts
+GO
+CREATE PROCEDURE sp_GetVaccineReceipts
+    @MaKhachHang CHAR(10),
+    @Search NVARCHAR(100) = NULL,
+    @Page INT = 1,
+    @PageSize INT = 20
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @Offset INT = (@Page - 1) * @PageSize;
+
+    SELECT 
+        PTP.MaPhieuTiemPhong AS MaPhieu,
+        TC.TenThuCung,
+        P.NgayLap AS NgayTiem,
+        GT.TenGoi,
+        PTP.TongTienTiem AS TongTien,
+        -- Aggregate Vaccines
+        (
+            SELECT STRING_AGG(V.TenVacXin, ', ') WITHIN GROUP (ORDER BY V.TenVacXin)
+            FROM GOITIEM_VACXIN GV
+            JOIN VACXIN V ON GV.MaVacXin = V.MaVacXin
+            WHERE GV.MaGoiTiem = PTP.MaGoiTiem
+        ) AS VaccinesSummary,
+        COUNT(*) OVER() AS Total
+    FROM PHIEUTIEMPHONG PTP
+    JOIN PHIEU P ON PTP.MaPhieuTiemPhong = P.MaPhieu
+    JOIN THUCUNG TC ON PTP.MaThuCung = TC.MaThuCung
+    LEFT JOIN GOITIEMPHONG GT ON PTP.MaGoiTiem = GT.MaGoiTiem
+    WHERE P.MaKhachHang = @MaKhachHang
+    AND P.TrangThaiPhieu = N'Đã thanh toán' -- Only Paid
+    AND (@Search IS NULL OR TC.TenThuCung LIKE N'%' + @Search + N'%')
+    ORDER BY P.NgayLap DESC
+    OFFSET @Offset ROWS
+    FETCH NEXT @PageSize ROWS ONLY;
+END
+GO
+
+--  Indexes
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IDX_PHIEU_Customer' AND object_id = OBJECT_ID('PHIEU'))
+BEGIN
+    CREATE NONCLUSTERED INDEX [IDX_PHIEU_Customer] ON [dbo].[PHIEU]
+    (
+        [MaKhachHang] ASC,
+        [NgayLap] DESC
+    )
+END
+GO
