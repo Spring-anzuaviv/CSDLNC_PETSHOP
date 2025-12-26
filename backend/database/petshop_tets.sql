@@ -234,189 +234,7 @@ select * from TAIKHOAN
 select * from KHACHHANG
 select * from THUCUNG
 
-------------------------------------LOGIN--------------------------------------------------------------------
-DROP PROCEDURE IF EXISTS sp_TaiKhoan_GetLoginInfo
-GO
-CREATE OR ALTER PROCEDURE sp_TaiKhoan_GetLoginInfo
-    @TenDangNhap CHAR(10)
-AS
-BEGIN
-    SET NOCOUNT ON;
 
-    SELECT 
-        tk.TenDangNhap,
-        tk.MatKhau,
-        tk.TrangThai,
-
-        -- Thông tin khách hàng (nếu là khách)
-        kh.MaKhachHang,
-        kh.HoTenKhachHang,
-        kh.SoDienThoai,
-        kh.Email,
-        kh.CCCD,
-        kh.GioiTinh     AS KH_GioiTinh,
-        kh.NgaySinh     AS KH_NgaySinh,
-
-        -- Thông tin nhân viên (nếu là NV)
-        nv.MaNhanVien,
-        nv.HoTen        AS NV_HoTen,
-        nv.NgaySinh     AS NV_NgaySinh,
-        nv.GioiTinh     AS NV_GioiTinh,
-        nv.NgayVaoLam,
-        nv.ChucVu,
-        nv.MaChiNhanh,
-
-        -- Cột role cho FE (backend vẫn có thể tự map nếu muốn)
-        CASE 
-            WHEN nv.MaNhanVien IS NOT NULL THEN
-                CASE nv.ChucVu
-                    WHEN N'Bác sĩ'              THEN 'veterinarian'
-                    WHEN N'Tiếp tân - Bán hàng' THEN 'receptionist'
-                    WHEN N'Quản lý'             THEN 'manager'
-                    WHEN N'Giám đốc'            THEN 'director'
-                    ELSE 'unknown'
-                END
-            WHEN kh.MaKhachHang IS NOT NULL THEN 'customer'
-            ELSE 'unknown'
-        END AS VaiTroHeThong
-    FROM TAIKHOAN tk
-    LEFT JOIN KHACHHANG kh 
-        ON tk.TenDangNhap = kh.TenDangNhap
-    LEFT JOIN NHANVIEN nv
-        ON tk.TenDangNhap = nv.TenDangNhap
-    WHERE tk.TenDangNhap = @TenDangNhap;
-END;
-GO
-
-EXEC sp_TaiKhoan_GetLoginInfo 'GD00000002';
-
---=========================SP_KHACHHANG==================================================
-DROP PROCEDURE IF EXISTS sp_KhachHang_UpdateInfo
-GO
-CREATE OR ALTER PROCEDURE sp_KhachHang_UpdateInfo
-    @MaKhachHang CHAR(10),
-    @HoTenKhachHang NVARCHAR(50),
-    @SoDienThoai CHAR(10),
-    @Email VARCHAR(50),
-    @CCCD CHAR(12),
-    @GioiTinh NVARCHAR(3),
-    @NgaySinh DATE
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    -- 1. Kiểm tra trùng CCCD (ngoại trừ chính khách hàng này)
-    IF EXISTS (SELECT 1 FROM KHACHHANG WHERE CCCD = @CCCD AND MaKhachHang != @MaKhachHang)
-    BEGIN
-        RAISERROR(N'CCCD này đã được sử dụng bởi khách hàng khác.', 16, 1);
-        RETURN;
-    END
-
-    -- 2. Kiểm tra trùng Email (ngoại trừ chính khách hàng này)
-    IF EXISTS (SELECT 1 FROM KHACHHANG WHERE Email = @Email AND MaKhachHang != @MaKhachHang)
-    BEGIN
-        RAISERROR(N'Email này đã được sử dụng bởi khách hàng khác.', 16, 1);
-        RETURN;
-    END
-
-    -- 3. Kiểm tra trùng SĐT (ngoại trừ chính khách hàng này)
-    IF EXISTS (SELECT 1 FROM KHACHHANG WHERE SoDienThoai = @SoDienThoai AND MaKhachHang != @MaKhachHang)
-    BEGIN
-        RAISERROR(N'Số điện thoại này đã được sử dụng bởi khách hàng khác.', 16, 1);
-        RETURN;
-    END
-
-    -- 4. Nếu không trùng thì Update
-    UPDATE KHACHHANG
-    SET 
-        HoTenKhachHang = @HoTenKhachHang,
-        SoDienThoai = @SoDienThoai,
-        Email = @Email,
-        CCCD = @CCCD,
-        GioiTinh = @GioiTinh,
-        NgaySinh = @NgaySinh
-    WHERE MaKhachHang = @MaKhachHang;
-
-    IF @@ROWCOUNT = 0
-    BEGIN
-        RAISERROR(N'Không tìm thấy khách hàng để cập nhật.', 16, 1);
-        RETURN;
-    END
-END
-GO
-
---===============TÌM KIẾM THÚ CƯNG THEO TÊN============================================================
---index
-IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_THUCUNG_MaKhachHang' AND object_id = OBJECT_ID('THUCUNG'))
-BEGIN
-    CREATE NONCLUSTERED INDEX IX_THUCUNG_MaKhachHang 
-    ON THUCUNG (MaKhachHang);
-END
-GO
-
---sp
-DROP PROCEDURE IF EXISTS sp_GetPetsByCustomer
-GO
-CREATE OR ALTER PROCEDURE sp_GetPetsByCustomer
-    @MaKhachHang CHAR(10),
-	@SearchTerm NVARCHAR(100) = NULL
-AS
-BEGIN
-    SET NOCOUNT ON;
-    -- Select identifying info and fields required by UI
-    SELECT 
-        MaThuCung,
-        TenThuCung,
-        Loai,
-        Giong,
-        NgaySinh,
-        GioiTinh,
-        TinhTrangSucKhoe
-    FROM THUCUNG
-    WHERE MaKhachHang = @MaKhachHang and (@SearchTerm IS NULL OR TenThuCung LIKE N'%' + @SearchTerm + N'%');
-END
-go
-
---thêm thú cưng
-DROP PROCEDURE IF EXISTS sp_AddPet
-GO
-CREATE OR ALTER PROCEDURE sp_AddPet
-    @MaKhachHang CHAR(10),
-    @TenThuCung NVARCHAR(50),
-    @Loai NVARCHAR(20),
-    @Giong NVARCHAR(50),
-    @NgaySinh DATE,
-    @GioiTinh NVARCHAR(10),
-    @TinhTrangSucKhoe NVARCHAR(50)
-AS
-BEGIN
-    SET NOCOUNT ON;
-          
-    DECLARE @MaxID VARCHAR(20);
-    DECLARE @NextNum INT;
-    DECLARE @NewID VARCHAR(10);
-          
-    -- Lấy ID lớn nhất hiện tại. Nhanh nếu MaThuCung là PK (Clustered Index).
-    SELECT @MaxID = MAX(MaThuCung) FROM THUCUNG;
-
-    IF @MaxID IS NULL
-        SET @NewID = 'TC00000001';
-    ELSE
-    BEGIN
-        -- Giả sử định dạng chuẩn TC + 8 số (TC00000001)
-        -- Cắt bỏ 2 ký tự đầu 'TC', lấy phần còn lại convert sang INT
-        -- Dùng TRY_CAST để an toàn hơn nếu có dữ liệu rác
-        SET @NextNum = CAST(RIGHT(@MaxID, 8) AS INT) + 1;
-              
-        -- Ghép lại chuỗi
-        SET @NewID = 'TC' + RIGHT('00000000' + CAST(@NextNum AS VARCHAR(10)), 8);
-    END
-
-    INSERT INTO THUCUNG (MaThuCung, MaKhachHang, TenThuCung, Loai, Giong, NgaySinh, GioiTinh, TinhTrangSucKhoe)
-    VALUES (@NewID, @MaKhachHang, @TenThuCung, @Loai, @Giong, @NgaySinh, @GioiTinh, @TinhTrangSucKhoe);
-
-    SELECT @NewID AS NewID;
-END
 
 ---============================================LỊCH KHÁM + LỊCH TIÊM + GÓI TIÊM + HÓA ĐƠN================================================
 INSERT INTO LICHHEN (MaLichHen, NgayGioHen, TrangThai, MaChiNhanh, MaThuCung, MaKhachHang, MaNhanVien)
@@ -512,9 +330,9 @@ VALUES
 
 INSERT INTO GOITIEMPHONG (MaGoiTiem, TenGoi, ThoiHanThang, UuDai)
 VALUES
-('GT00000001', N'Gói cơ bản (1 mũi)', 12, 5),
-('GT00000002', N'Gói tiêu chuẩn (2 mũi)', 12, 10),
-('GT00000003', N'Gói nâng cao (3 mũi)', 12, 15);
+('GT00000001', N'Gói cơ bản', 12, 5),
+('GT00000002', N'Gói tiêu chuẩn', 12, 10),
+('GT00000003', N'Gói nâng cao', 12, 15);
 
 INSERT INTO HOADON (MaHoaDon, NgayLap, HinhThucThanhToan, ThanhTien, MaNhanVien, MaKhachHang)
 VALUES
@@ -549,188 +367,80 @@ VALUES
 ('HD00000029', '2025-12-27', N'Tiền mặt',     540000, 'NVTT000001', 'KH00000009'),
 ('HD00000030', '2025-12-27', N'Chuyển khoản', 880000, 'NVTT000001', 'KH00000010')
 
---================TÌM KIẾM + THÊM LỊCH HẸN================================================
---partition
-IF NOT EXISTS (SELECT * FROM sys.partition_functions WHERE name = 'pf_AppointmentDate')
-BEGIN
-    CREATE PARTITION FUNCTION pf_AppointmentDate (DATETIME)
-    AS RANGE RIGHT FOR VALUES 
-    ('2020-01-01', '2021-01-01', '2022-01-01', '2023-01-01', 
-     '2024-01-01', '2025-01-01', '2026-01-01', '2027-01-01');
-END
-GO
+INSERT INTO VACXIN (MaVacXin, TenVacXin, NgaySanXuat, GhiChu, GiaBanVacXin)
+VALUES
+('VX00000001', N'Vaccine 5in1 (Chó)',        '2024-01-10', N'Phòng bệnh tổng hợp', 250000),
+('VX00000002', N'Vaccine 7in1 (Chó)',        '2024-02-05', N'Gói nâng cao',        320000),
+('VX00000003', N'Dại (Rabies) - Chó mèo',    '2024-01-20', N'Tiêm nhắc định kỳ',   180000),
+('VX00000004', N'Care (Distemper) - Chó',    '2024-03-01', N'Bệnh truyền nhiễm',   200000),
+('VX00000005', N'Parvo - Chó',               '2024-03-12', N'Bệnh đường ruột',     210000),
+('VX00000006', N'Ho cũi chó (Kennel Cough)', '2024-04-02', N'Khuyến nghị tiêm',    190000),
+('VX00000007', N'Lepto - Chó',               '2024-04-15', N'Bệnh xoắn khuẩn',     230000),
+('VX00000008', N'Corona - Chó',              '2024-05-01', N'Bệnh virus',          170000),
+('VX00000009', N'Viêm gan (Hepatitis) - Chó','2024-05-18', N'Bệnh truyền nhiễm',   220000),
+('VX00000010', N'Giảm bạch cầu - Mèo',       '2024-01-08', N'Feline Panleukopenia',240000),
+('VX00000011', N'Calici - Mèo',              '2024-02-14', N'Feline Calicivirus',  210000),
+('VX00000012', N'Herpes - Mèo',              '2024-02-28', N'FHV-1',               210000),
+('VX00000013', N'3in1 (Mèo)',                '2024-03-20', N'Combo cơ bản',        260000),
+('VX00000014', N'4in1 (Mèo)',                '2024-04-10', N'Combo tiêu chuẩn',    300000),
+('VX00000015', N'FeLV (Bạch cầu) - Mèo',     '2024-06-02', N'Khuyến nghị test trước',330000),
+('VX00000016', N'FIP hỗ trợ - Mèo',          '2024-06-18', N'Chỉ định theo bác sĩ',350000),
+('VX00000017', N'Ve tả (Chó)',               '2024-07-01', N'Booster',             160000),
+('VX00000018', N'Pi (Parainfluenza) - Chó',  '2024-07-12', N'Tổ hợp hô hấp',       185000),
+('VX00000019', N'Bordetella - Chó',          '2024-08-05', N'Ho cũi chó',          195000),
+('VX00000020', N'Dại (Rabies) - Premium',    '2024-08-20', N'Loại premium',        220000);
 
-IF NOT EXISTS (SELECT * FROM sys.partition_schemes WHERE name = 'ps_AppointmentDate')
-BEGIN
-    CREATE PARTITION SCHEME ps_AppointmentDate
-    AS PARTITION pf_AppointmentDate
-    ALL TO ([PRIMARY]);
-END
-GO
+INSERT INTO GOITIEM_VACXIN (MaGoiTiem, MaVacXin)
+VALUES
+-- GT00000001: cơ bản (1 mũi) - 6 options
+('GT00000001', 'VX00000003'),
+('GT00000001', 'VX00000001'),
+('GT00000001', 'VX00000013'),
+('GT00000001', 'VX00000010'),
+('GT00000001', 'VX00000020'),
+('GT00000001', 'VX00000017'),
 
---sp
-DROP PROCEDURE IF EXISTS sp_SearchAppointmentsByService
-GO
--- New Search Procedure: ID or Pet Name
-CREATE OR ALTER PROCEDURE sp_SearchAppointments
-    @MaKhachHang CHAR(10),
-    @SearchTerm NVARCHAR(100) = NULL, -- Search by MaLichHen or TenThuCung
-    @Page INT = 1,
-    @PageSize INT = 20
-AS
-BEGIN
-    SET NOCOUNT ON;
+-- GT00000002: tiêu chuẩn (2 mũi) - 7 options
+('GT00000002', 'VX00000002'),
+('GT00000002', 'VX00000003'),
+('GT00000002', 'VX00000014'),
+('GT00000002', 'VX00000004'),
+('GT00000002', 'VX00000005'),
+('GT00000002', 'VX00000011'),
+('GT00000002', 'VX00000012'),
 
-    DECLARE @Offset INT = (@Page - 1) * @PageSize;
+-- GT00000003: nâng cao (3 mũi) - 7 options
+('GT00000003', 'VX00000002'),
+('GT00000003', 'VX00000003'),
+('GT00000003', 'VX00000006'),
+('GT00000003', 'VX00000007'),
+('GT00000003', 'VX00000009'),
+('GT00000003', 'VX00000015'),
+('GT00000003', 'VX00000018');
 
-    ;WITH CTE_Appointments AS (
-        SELECT 
-            LH.MaLichHen,
-            LH.NgayGioHen,
-            LH.TrangThai,
-            TC.TenThuCung, -- Return Pet Name instead of Service Type
-            CASE LH.TrangThai
-                WHEN N'Mới' THEN 1
-                WHEN N'Đã xác nhận' THEN 2
-                WHEN N'Hủy' THEN 3
-                WHEN N'Đã đến' THEN 4
-                ELSE 5
-            END AS StatusPriority
-        FROM dbo.LICHHEN LH
-        LEFT JOIN dbo.THUCUNG TC ON LH.MaThuCung = TC.MaThuCung
-        WHERE LH.MaKhachHang = @MaKhachHang 
-        AND (@SearchTerm IS NULL OR TC.TenThuCung LIKE N'%' + @SearchTerm + '%')
-    ),
-    CTE_Total AS (
-        SELECT COUNT(*) as Total FROM CTE_Appointments
-    )
-    SELECT 
-        A.MaLichHen,
-        A.NgayGioHen,
-        A.TrangThai,
-        A.TenThuCung,
-        T.Total
-    FROM CTE_Appointments A
-    CROSS JOIN CTE_Total T
-    ORDER BY 
-        A.NgayGioHen DESC,
-        A.StatusPriority ASC
-    OFFSET @Offset ROWS
-    FETCH NEXT @PageSize ROWS ONLY;
-END
-GO
+INSERT INTO VACXIN_CHINHANH (MaVacXin, MaChiNhanh, SoLuongTon)
+VALUES
+('VX00000001','CN01', 30),
+('VX00000002','CN01', 25),
+('VX00000003','CN01', 40),
+('VX00000004','CN01', 20),
+('VX00000005','CN01', 22),
+('VX00000006','CN01', 18),
+('VX00000007','CN01', 15),
+('VX00000008','CN01', 16),
+('VX00000009','CN01', 14),
+('VX00000010','CN01', 28),
+('VX00000011','CN01', 26),
+('VX00000012','CN01', 24),
+('VX00000013','CN01', 35),
+('VX00000014','CN01', 23),
+('VX00000015','CN01', 12),
+('VX00000016','CN01', 10),
+('VX00000017','CN01', 19),
+('VX00000018','CN01', 17),
+('VX00000019','CN01', 21),
+('VX00000020','CN01', 27);
 
--- thêm lịch hẹn
-DROP TRIGGER IF EXISTS TG_Check_GioHen_Trong_GioLamViec_v2
-GO
-CREATE OR ALTER TRIGGER TG_Check_GioHen_Trong_GioLamViec_v2
-ON LICHHEN
-AFTER INSERT, UPDATE
-AS
-BEGIN
-    SET NOCOUNT ON;
-    IF EXISTS (
-        SELECT 1 
-        FROM Inserted i
-        JOIN CHINHANH c ON i.MaChiNhanh = c.MaChiNhanh
-        WHERE 
-            CAST(i.NgayGioHen AS TIME) < CAST(c.ThoiGianMo AS TIME)
-            OR 
-            CAST(i.NgayGioHen AS TIME) > CAST(c.ThoiGianDong AS TIME)
-    )
-    BEGIN
-        -- Error message matching what Frontend expects
-        RAISERROR (N'Lỗi: Giờ hẹn phải nằm trong khoảng thời gian làm việc của chi nhánh.', 16, 1);
-        ROLLBACK TRANSACTION;
-        RETURN;
-    END
-END
-GO
-
---index
-IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_THUCUNG_Customer' AND object_id = OBJECT_ID('THUCUNG'))
-BEGIN
-    CREATE INDEX IX_THUCUNG_Customer ON THUCUNG
-    (
-        MaKhachHang ASC
-    )
-    INCLUDE (MaThuCung, TenThuCung, Loai, Giong, NgaySinh, GioiTinh)
-END
-GO
-
-IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_LICHHEN_Customer_Date' AND object_id = OBJECT_ID('LICHHEN'))
-BEGIN
-    CREATE INDEX IX_LICHHEN_Customer_Date ON LICHHEN
-    (
-        MaKhachHang ASC,
-        NgayGioHen DESC
-    )
-    INCLUDE (TrangThai, MaChiNhanh, MaThuCung, MaNhanVien)
-END
-GO
-
---sp
-DROP PROCEDURE IF EXISTS sp_CreateAppointment
-GO
-CREATE OR ALTER PROCEDURE sp_CreateAppointment
-    @MaKhachHang CHAR(10),
-    @MaChiNhanh CHAR(10),
-    @MaThuCung CHAR(10),
-    @NgayGioHen DATETIME,
-    @MaNhanVien CHAR(10) = NULL
-AS
-BEGIN
-    SET NOCOUNT ON;
-    SET XACT_ABORT ON;
-
-    BEGIN TRY
-        BEGIN TRANSACTION;
-
-        -- Validate Inputs
-        IF NOT EXISTS (SELECT 1 FROM KHACHHANG WHERE MaKhachHang = @MaKhachHang)
-            RAISERROR (N'Không tồn tại khách hàng', 16, 1);
-
-        IF NOT EXISTS (SELECT 1 FROM CHINHANH WHERE MaChiNhanh = @MaChiNhanh)
-            RAISERROR (N'Không tồn tại chi nhánh', 16, 1);
-
-        IF NOT EXISTS (SELECT 1 FROM THUCUNG WHERE MaThuCung = @MaThuCung AND MaKhachHang = @MaKhachHang)
-            RAISERROR (N'Thú cưng không thuộc khách hàng này', 16, 1);
-
-        IF @NgayGioHen < GETDATE()
-            RAISERROR (N'Không thể đặt lịch hẹn ở quá khứ', 16, 1);
-
-        IF EXISTS (SELECT 1 FROM LICHHEN WHERE MaChiNhanh = @MaChiNhanh AND MaThuCung = @MaThuCung AND NgayGioHen = @NgayGioHen AND TrangThai != N'Hủy')
-            RAISERROR (N'Bạn đã có lịch hẹn cho thú cưng này tại chi nhánh vào khung giờ này', 16, 1);
-
-        -- Generate ID (Safe Concurrency)
-        DECLARE @NewID CHAR(10);
-        
-        WITH CTE_ID AS (
-            SELECT TOP 1 MaLichHen FROM LICHHEN WITH (UPDLOCK, SERIALIZABLE) ORDER BY MaLichHen DESC
-        )
-        SELECT @NewID = CASE 
-            WHEN (SELECT COUNT(*) FROM CTE_ID) = 0 THEN 'LH00000001'
-            ELSE 'LH' + RIGHT('00000000' + CAST(CAST(SUBSTRING(MaLichHen, 3, 8) AS INT) + 1 AS VARCHAR(8)), 8)
-        END
-        FROM CTE_ID;
-        
-        IF @NewID IS NULL SET @NewID = 'LH00000001';
-
-        -- Insert Record
-        INSERT INTO LICHHEN (MaLichHen, NgayGioHen, TrangThai, MaChiNhanh, MaThuCung, MaKhachHang, MaNhanVien)
-        VALUES (@NewID, @NgayGioHen, N'Mới', @MaChiNhanh, @MaThuCung, @MaKhachHang, @MaNhanVien);
-
-        -- Return new record
-        SELECT * FROM LICHHEN WHERE MaLichHen = @NewID;
-
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW;
-    END CATCH
-END
-GO
 
 INSERT INTO TAIKHOAN (TenDangNhap, MatKhau, TrangThai)
 VALUES ('BS00000003', '$2b$10$wtKLpYmrVIzqxRGKBEhmU.ddplSWlM6TsAKs2HYLntRKqQrt6W/ui', N'Hoạt động'),
@@ -741,72 +451,13 @@ VALUES
 ('NVBS000003', N'Nguyễn Văn A', '1980-01-01', 'Nam', '2020-01-01', N'Bác sĩ', 15000000, '08:00:00', '17:00:00', 'CN01', 'BS00000003'),
 ('NVBS000004', N'Trần Thị B', '1985-05-05', N'Nữ', '2021-06-01', N'Bác sĩ', 16000000, '09:00:00', '18:00:00', 'CN01', 'BS00000004');
 
+
 select * from TAIKHOAN
+select * from KHACHHANG
+select * from THUCUNG
 select * from NHANVIEN
 select * from CHINHANH
 select * from LICHHEN
-
--- 1. Index for Doctors by Branch
-IF NOT EXISTS (SELECT name FROM sys.indexes WHERE name = N'IDX_NHANVIEN_Performance')
-    CREATE NONCLUSTERED INDEX IDX_NHANVIEN_Performance 
-    ON NHANVIEN (MaChiNhanh, ChucVu);
-GO
-
--- 2. Index for Doctor Schedule
-IF NOT EXISTS (SELECT name FROM sys.indexes WHERE name = N'IDX_LICHHEN_Performance')
-    CREATE NONCLUSTERED INDEX IDX_LICHHEN_Performance 
-    ON LICHHEN (MaNhanVien, NgayGioHen);
-GO
-
---sp
-GO
-
-IF OBJECT_ID('sp_GetDoctorsByBranch', 'P') IS NOT NULL DROP PROC sp_GetDoctorsByBranch
-GO
-CREATE PROCEDURE sp_GetDoctorsByBranch
-    @MaChiNhanh CHAR(10)
-AS
-BEGIN
-    SELECT MaNhanVien, HoTen 
-    FROM NHANVIEN 
-    WHERE MaChiNhanh = @MaChiNhanh AND ChucVu = N'Bác sĩ'
-END
-GO
-
--- Optimized SARGable Schedule Query
-IF OBJECT_ID('sp_GetDoctorSchedule', 'P') IS NOT NULL DROP PROC sp_GetDoctorSchedule
-GO
-CREATE PROCEDURE sp_GetDoctorSchedule
-    @MaNhanVien CHAR(10),
-    @Ngay DATE
-AS
-BEGIN
-    -- 1. Get Effective Working Hours (Intersection of Branch and Doctor)
-    SELECT 
-        CASE 
-            WHEN CAST(NV.GioBatDau AS TIME) > CAST(CN.ThoiGianMo AS TIME) THEN CAST(NV.GioBatDau AS TIME) 
-            ELSE CAST(CN.ThoiGianMo AS TIME) 
-        END AS GioBatDau,
-        CASE 
-            WHEN CAST(NV.GioKetThuc AS TIME) < CAST(CN.ThoiGianDong AS TIME) THEN CAST(NV.GioKetThuc AS TIME) 
-            ELSE CAST(CN.ThoiGianDong AS TIME) 
-        END AS GioKetThuc
-    FROM NHANVIEN NV
-    JOIN CHINHANH CN ON NV.MaChiNhanh = CN.MaChiNhanh
-    WHERE NV.MaNhanVien = @MaNhanVien
-
-    -- 2. Get Booked Slots (SARGable)
-    DECLARE @StartDateTime DATETIME = CAST(@Ngay AS DATETIME);
-    DECLARE @EndDateTime DATETIME = DATEADD(DAY, 1, @StartDateTime);
-
-    SELECT NgayGioHen 
-    FROM LICHHEN 
-    WHERE MaNhanVien = @MaNhanVien 
-    AND NgayGioHen >= @StartDateTime 
-    AND NgayGioHen < @EndDateTime
-    AND TrangThai != N'Hủy'
-END
-GO
-
-
-
+select * from PHIEUTIEMPHONG
+select * from VACXIN
+select * from GOITIEM_VACXIN

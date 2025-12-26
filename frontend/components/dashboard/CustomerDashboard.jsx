@@ -11,7 +11,6 @@ import ReviewByReceipt from "@/components/customer/ReviewByReceipt"
 import MembershipRegistration from "@/components/customer/MembershipRegistration"
 import ExamReceiptDetail from "@/components/customer/ExamReceiptDetail"
 import RegisteredVaccinePackages from "@/components/customer/RegisteredVaccinePackages"
-import VaccinePackageDetails from "@/components/customer/VaccinePackageDetails"
 import BranchInfo from "@/components/customer/BranchInfo"
 import VaccinePackageRegistration from "@/components/customer/VaccinePackageRegistration"
 import PersonalInfoUpdate from "@/components/customer/PersonalInfoUpdate"
@@ -61,9 +60,7 @@ export default function CustomerDashboard({ user, onLogout }) {
       case "vaccinePackages":
         return (
           <div className="space-y-6">
-            <VaccinePackageRegistration />
-            <RegisteredVaccinePackages />
-            <VaccinePackageDetails />
+            <VaccinePackageRegistration customerId={user?.MaKhachHang} />
           </div>
         )
       case "invoices":
