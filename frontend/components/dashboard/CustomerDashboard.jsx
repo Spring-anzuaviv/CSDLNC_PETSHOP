@@ -5,7 +5,7 @@ import TabsNavigation from "@/components/common/TabsNavigation"
 import PetsList from "@/components/customer/PetsList"
 import BookAppointment from "@/components/customer/BookAppointment"
 import InvoiceHistory from "@/components/customer/InvoiceHistory"
-import ProductsWithBranchInventory from "@/components/customer/ProductsWithBranchInventory"
+import ProductList from "@/components/customer/ProductList"
 import ReviewByReceipt from "@/components/customer/ReviewByReceipt"
 import MembershipInfo from "@/components/customer/MembershipInfo"
 import ReceiptDetail from "@/components/customer/ReceiptDetail"
@@ -73,7 +73,7 @@ export default function CustomerDashboard({ user, onLogout }) {
           </div>
         )
       case "products":
-        return <ProductsWithBranchInventory />
+        return <ProductList customerId={user.MaKhachHang || user.customerId} />
       case "branches":
         return <BranchInfo />
       case "reviews":

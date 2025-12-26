@@ -495,7 +495,7 @@ BEGIN
 END
 GO
 
--- 4. Register Vaccine Package (Booking)
+-- 4. Register Vaccine Package (Booking - No HOADON)
 IF OBJECT_ID('sp_RegisterVaccineAppointment', 'P') IS NOT NULL DROP PROC sp_RegisterVaccineAppointment
 GO
 CREATE PROCEDURE sp_RegisterVaccineAppointment
@@ -554,23 +554,18 @@ BEGIN
 
         IF @TongTien IS NULL SET @TongTien = 0;
         
-        -- Apply Discount from Package UuDai?
+        -- Apply Discount from Package UuDai
         DECLARE @UuDai INT;
         SELECT @UuDai = UuDai FROM GOITIEMPHONG WHERE MaGoiTiem = @MaGoiTiem;
         IF @UuDai IS NOT NULL AND @UuDai > 0
             SET @TongTien = @TongTien * (100 - @UuDai) / 100;
 
-
-        -- 6. Generate IDs
-        DECLARE @MaLichHen CHAR(10), @MaHoaDon CHAR(10), @MaPhieu CHAR(10);
+        -- 6. Generate IDs (No HOADON)
+        DECLARE @MaLichHen CHAR(10), @MaPhieu CHAR(10);
         
         -- ID LICHHEN
         SELECT TOP 1 @MaLichHen = MaLichHen FROM LICHHEN WITH (UPDLOCK, SERIALIZABLE) ORDER BY MaLichHen DESC;
         SET @MaLichHen = CASE WHEN @MaLichHen IS NULL THEN 'LH00000001' ELSE 'LH' + RIGHT('00000000' + CAST(CAST(SUBSTRING(@MaLichHen, 3, 8) AS INT) + 1 AS VARCHAR(8)), 8) END;
-
-        -- ID HOADON
-        SELECT TOP 1 @MaHoaDon = MaHoaDon FROM HOADON WITH (UPDLOCK, SERIALIZABLE) ORDER BY MaHoaDon DESC;
-        SET @MaHoaDon = CASE WHEN @MaHoaDon IS NULL THEN 'HD00000001' ELSE 'HD' + RIGHT('00000000' + CAST(CAST(SUBSTRING(@MaHoaDon, 3, 8) AS INT) + 1 AS VARCHAR(8)), 8) END;
         
         -- ID PHIEU
         SELECT TOP 1 @MaPhieu = MaPhieu FROM PHIEU WITH (UPDLOCK, SERIALIZABLE) ORDER BY MaPhieu DESC;
@@ -583,14 +578,9 @@ BEGIN
         INSERT INTO LICHHEN (MaLichHen, NgayGioHen, TrangThai, MaChiNhanh, MaThuCung, MaKhachHang, MaNhanVien)
         VALUES (@MaLichHen, @NgayGioHen, N'Mới', @MaChiNhanh, @MaThuCung, @MaKhachHang, @MaNhanVien);
 
-        -- HOADON (Pending Payment)
-        INSERT INTO HOADON (MaHoaDon, NgayLap, ThanhTien, MaNhanVien, MaKhachHang, HinhThucThanhToan)
-        VALUES (@MaHoaDon, CAST(GETDATE() AS DATE), @TongTien, @MaNhanVien, @MaKhachHang, N'Chưa thanh toán');
-
-        -- PHIEU (Service Ticket)
-        -- MaNhanVienBacSi = @MaNhanVien
+        -- PHIEU (MaHoaDon = NULL)
         INSERT INTO PHIEU (MaPhieu, LoaiDichVu, NgayLap, TrangThaiPhieu, TongTienDichVu, MaChiNhanh, MaLichHen, MaHoaDon, MaNhanVienBacSi, MaKhachHang)
-        VALUES (@MaPhieu, N'Tiêm phòng', CAST(GETDATE() AS DATE), N'Mới', @TongTien, @MaChiNhanh, @MaLichHen, @MaHoaDon, @MaNhanVien, @MaKhachHang);
+        VALUES (@MaPhieu, N'Tiêm phòng', CAST(GETDATE() AS DATE), N'Mới', @TongTien, @MaChiNhanh, @MaLichHen, NULL, @MaNhanVien, @MaKhachHang);
 
         -- PHIEUTIEMPHONG (Vaccination Detail - Linked 1:1 with PHIEU)
         INSERT INTO PHIEUTIEMPHONG (MaPhieuTiemPhong, TongTienTiem, MaThuCung, MaGoiTiem)
@@ -898,5 +888,161 @@ BEGIN
         [MaKhachHang] ASC,
         [NgayLap] DESC
     )
+END
+GO
+
+--========================================TÌM KIẾM SẢN PHẨM + DANH SÁCH SẢN PHẨM + ĐẶT MUA SẢN PHẨM========================================
+-- 1. Search Products
+IF OBJECT_ID('sp_SearchProducts', 'P') IS NOT NULL DROP PROC sp_SearchProducts
+GO
+CREATE PROCEDURE sp_SearchProducts
+    @Keyword NVARCHAR(100) = NULL,
+    @Page INT = 1,
+    @PageSize INT = 20
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @Offset INT = (@Page - 1) * @PageSize;
+
+    -- 1. Optimized Count
+    DECLARE @Total INT = 0;
+    
+    IF @Keyword IS NULL OR @Keyword = ''
+    BEGIN
+        -- Fast count from metadata for full list
+        SELECT @Total = SUM(row_count) 
+        FROM sys.dm_db_partition_stats 
+        WHERE object_id = OBJECT_ID('SANPHAM') AND (index_id = 0 or index_id = 1);
+    END
+    ELSE
+    BEGIN
+        -- Filtered count
+        SELECT @Total = COUNT(*) 
+        FROM SANPHAM 
+        WHERE TenHang LIKE N'%' + @Keyword + '%';
+    END
+
+    SELECT @Total AS Total;
+
+    -- 2. Optimized Data Select (Exclude MoTa)
+    SELECT 
+        MaSanPham, 
+        TenHang, 
+        PhanLoaiHang, 
+        GiaBan
+        -- MoTa removed for list performance
+    FROM SANPHAM
+    WHERE (@Keyword IS NULL OR @Keyword = '' OR TenHang LIKE N'%' + @Keyword + '%')
+    ORDER BY TenHang
+    OFFSET @Offset ROWS
+    FETCH NEXT @PageSize ROWS ONLY;
+END
+GO
+
+-- 2. Get Product Detail & Stock
+IF OBJECT_ID('sp_GetProductDetail', 'P') IS NOT NULL DROP PROC sp_GetProductDetail
+GO
+CREATE PROCEDURE sp_GetProductDetail
+    @MaSanPham CHAR(10)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    -- Product Info
+    SELECT * FROM SANPHAM WHERE MaSanPham = @MaSanPham;
+
+    -- Stock Info
+    SELECT 
+        s.MaChiNhanh,
+        c.TenChiNhanh,
+        c.DiaChi,
+        s.SoLuong,
+        c.ThoiGianMo AS ThoiGianMo,
+        c.ThoiGianDong AS ThoiGianDong
+    FROM SANPHAM_CHINHANH s
+    JOIN CHINHANH c ON s.MaChiNhanh = c.MaChiNhanh
+    WHERE s.MaSanPham = @MaSanPham
+    ORDER BY s.SoLuong DESC;
+END
+GO
+
+-- 3. Register Product Purchase (Simplified - Only PHIEU + PHIEUMUAHANG)
+IF OBJECT_ID('sp_RegisterProductPurchase', 'P') IS NOT NULL DROP PROC sp_RegisterProductPurchase
+GO
+CREATE PROCEDURE sp_RegisterProductPurchase
+    @MaKhachHang CHAR(10),
+    @MaChiNhanh CHAR(10),
+    @MaSanPham CHAR(10)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        -- 1. Validate Stock
+        DECLARE @Stock INT;
+        SELECT @Stock = SoLuong FROM SANPHAM_CHINHANH WHERE MaSanPham = @MaSanPham AND MaChiNhanh = @MaChiNhanh;
+        
+        IF @Stock IS NULL OR @Stock <= 0
+        BEGIN
+            THROW 50000, N'Sản phẩm đã hết hàng tại chi nhánh này.', 1;
+        END
+
+        -- 2. Get Product Price
+        DECLARE @Price DECIMAL(18,2);
+        SELECT @Price = GiaBan FROM SANPHAM WHERE MaSanPham = @MaSanPham;
+        
+        IF @Price IS NULL
+        BEGIN
+            THROW 50000, N'Không tìm thấy sản phẩm.', 1;
+        END
+
+        -- 3. Generate PHIEU ID (Thread-safe)
+        DECLARE @MaPhieu CHAR(10);
+        
+        SELECT TOP 1 @MaPhieu = MaPhieu FROM PHIEU WITH (UPDLOCK, SERIALIZABLE) ORDER BY MaPhieu DESC;
+        SET @MaPhieu = CASE WHEN @MaPhieu IS NULL THEN 'PH00000001' ELSE 'PH' + RIGHT('00000000' + CAST(CAST(SUBSTRING(@MaPhieu, 3, 8) AS INT) + 1 AS VARCHAR(8)), 8) END;
+
+        -- 4. Insert PHIEU (MaLichHen = NULL, MaHoaDon = NULL)
+        INSERT INTO PHIEU (MaPhieu, LoaiDichVu, NgayLap, TrangThaiPhieu, TongTienDichVu, MaChiNhanh, MaLichHen, MaHoaDon, MaNhanVienBacSi, MaNhanVienTiepTan_BanHang, MaKhachHang)
+        VALUES (@MaPhieu, N'Mua hàng', CAST(GETDATE() AS DATE), N'Mới', @Price, @MaChiNhanh, NULL, NULL, NULL, NULL, @MaKhachHang);
+
+        -- 5. Insert PHIEUMUAHANG
+        INSERT INTO PHIEUMUAHANG (MaPhieuMuaHang, GhiChu, TongTienSanPham, TrangThaiDatHang)
+        VALUES (@MaPhieu, N'Đơn hàng online - Chờ khách đến nhận', @Price, N'Mới');
+
+        -- 6. Insert PHIEUMUAHANG_SANPHAM
+        INSERT INTO PHIEUMUAHANG_SANPHAM (MaPhieuMuaHang, MaSanPham, SoLuongMua)
+        VALUES (@MaPhieu, @MaSanPham, 1);
+
+        -- 7. Decrease Stock
+        UPDATE SANPHAM_CHINHANH 
+        SET SoLuong = SoLuong - 1 
+        WHERE MaSanPham = @MaSanPham AND MaChiNhanh = @MaChiNhanh;
+
+        -- 8. Return Result
+        SELECT @MaPhieu AS MaPhieu, @Price AS TongTien;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END
+GO
+
+-- 4. Indexes
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IDX_SANPHAM_TenHang' AND object_id = OBJECT_ID('SANPHAM'))
+BEGIN
+    CREATE NONCLUSTERED INDEX IDX_SANPHAM_TenHang ON SANPHAM(TenHang);
+END
+GO
+
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IDX_SPCN_Product' AND object_id = OBJECT_ID('SANPHAM_CHINHANH'))
+BEGIN
+    CREATE NONCLUSTERED INDEX IDX_SPCN_Product ON SANPHAM_CHINHANH(MaSanPham) INCLUDE (SoLuong);
 END
 GO

@@ -490,6 +490,217 @@ VALUES
 ('TH00000019', N'VIP',       15000000, 1500, 'KH00000019'),
 ('TH00000020', N'VIP',       18000000, 1800, 'KH00000020');
 
+INSERT INTO PHIEUMUAHANG (MaPhieuMuaHang, GhiChu, TongTienSanPham, TrangThaiDatHang)
+VALUES
+('PH00000001', N'Nhập hàng đầu tuần',       690000, N'Mới'),
+('PH00000002', N'Bổ sung đồ vệ sinh',       490000, N'Đã xác nhận'),
+('PH00000003', N'Nhập pate & treats',       596000, N'Đã đến'),
+('PH00000004', N'Nhập phụ kiện cơ bản',     700000, N'Mới'),
+('PH00000005', N'Bổ sung cát mèo',          640000, N'Đã xác nhận'),
+('PH00000006', N'Nhập đồ chơi',             607000, N'Đã đến'),
+('PH00000007', N'Bổ sung shampoo',          555000, N'Mới'),
+('PH00000008', N'Nhập thêm đồ ăn hạt',      930000, N'Đã xác nhận'),
+('PH00000009', N'Bổ sung phụ kiện du lịch', 635000, N'Đã đến'),
+('PH00000010', N'Nhập dụng cụ vệ sinh',     505000, N'Mới'),
+('PH00000011', N'Nhập áo thú cưng',         624000, N'Đã xác nhận'),
+('PH00000012', N'Nhập hàng tổng hợp',       745000, N'Đã đến');
+
+
+INSERT INTO PHIEUMUAHANG_SANPHAM (MaPhieuMuaHang, MaSanPham, SoLuongMua)
+VALUES
+-- PMH00000001 (664000) = SP01*2(120k) + SP03*2(110k) + SP21*2(115k) = 240k+220k+230k
+('PH00000001','SP00000001',2),
+('PH00000001','SP00000003',2),
+('PH00000001','SP00000021',2),
+
+-- PMH00000002 (490000) = SP07*2(95k) + SP09*2(85k) + SP10*2(65k) = 190k+170k+130k
+('PH00000002','SP00000007',2),
+('PH00000002','SP00000009',2),
+('PH00000002','SP00000010',2),
+
+-- PMH00000003 (596000) = SP05*10(22k) + SP06*8(26k) + SP26*4(42k) = 220k+208k+168k
+('PH00000003','SP00000005',10),
+('PH00000003','SP00000006',8),
+('PH00000003','SP00000026',4),
+
+-- PMH00000004 (694000) = SP11*3(70k)+SP14*3(90k)+SP18*4(55k) = 210k+270k+220k
+('PH00000004','SP00000011',3),
+('PH00000004','SP00000014',3),
+('PH00000004','SP00000018',4),
+-- PMH00000005 (640000) = SP21*2(115k)+SP22*2(205k) = 230k+410k
+('PH00000005','SP00000021',2),
+('PH00000005','SP00000022',2),
+
+-- PMH00000006 (603000) = SP28*7(35k)+SP29*6(49k)+SP30*4(59k) = 245k+294k+236k = 775k (quá)
+-- chỉnh lại: SP28*5=175k, SP29*4=196k, SP30*4=236k => 607k (gần)
+('PH00000006','SP00000028',5),
+('PH00000006','SP00000029',4),
+('PH00000006','SP00000030',4),
+
+-- PMH00000007 (545000) = SP07*3(95k)+SP08*3(90k) = 285k+270k
+('PH00000007','SP00000007',3),
+('PH00000007','SP00000008',3),
+
+-- PMH00000008 (910000) = SP02*2(320k)+SP04*1(290k) = 640k+290k
+('PH00000008','SP00000002',2),
+('PH00000008','SP00000004',1),
+
+-- PMH00000009 (635000) = SP19*5(69k)+SP14*2(90k)+SP18*2(55k) = 345k+180k+110k
+('PH00000009','SP00000019',5),
+('PH00000009','SP00000014',2),
+('PH00000009','SP00000018',2),
+
+-- PMH00000010 (525000) = SP23*3(65k)+SP24*4(45k)+SP25*3(65k) = 195k+180k+195k = 570k (quá)
+-- chỉnh: SP23*2=130k, SP24*4=180k, SP25*3=195k => 505k (gần)
+('PH00000010','SP00000023',2),
+('PH00000010','SP00000024',4),
+('PH00000010','SP00000025',3),
+
+-- PMH00000011 (634000) = SP16*3(99k)+SP17*3(109k) = 297k+327k
+('PH00000011','SP00000016',3),
+('PH00000011','SP00000017',3),
+
+-- PMH00000012 (845000) = SP03*3(110k)+SP26*5(42k)+SP22*1(205k) = 330k+210k+205k
+('PH00000012','SP00000003',3),
+('PH00000012','SP00000026',5),
+('PH00000012','SP00000022',1);
+
+
+INSERT INTO SANPHAM (MaSanPham, TenHang, PhanLoaiHang, GiaBan, MoTa)
+VALUES
+('SP00000001', N'Thức ăn hạt cho chó 1kg',     N'Thức ăn', 120000, 'Dog kibble 1kg'),
+('SP00000002', N'Thức ăn hạt cho chó 3kg',     N'Thức ăn', 320000, 'Dog kibble 3kg'),
+('SP00000003', N'Thức ăn hạt cho mèo 1kg',     N'Thức ăn', 110000, 'Cat kibble 1kg'),
+('SP00000004', N'Thức ăn hạt cho mèo 3kg',     N'Thức ăn', 290000, 'Cat kibble 3kg'),
+('SP00000005', N'Pate mèo vị gà 85g',          N'Thức ăn', 22000,  'Cat pate 85g'),
+('SP00000006', N'Pate chó vị bò 130g',         N'Thức ăn', 26000,  'Dog pate 130g'),
+('SP00000007', N'Sữa tắm chó lông trắng 250ml',N'Vệ sinh', 95000,  'Shampoo 250ml'),
+('SP00000008', N'Sữa tắm mèo dịu nhẹ 250ml',   N'Vệ sinh', 90000,  'Shampoo 250ml'),
+('SP00000009', N'Xịt khử mùi thú cưng 200ml',  N'Vệ sinh', 85000,  'Deodorizer 200ml'),
+('SP00000010', N'Bột vệ sinh tai 50g',         N'Vệ sinh', 65000,  'Ear powder 50g'),
+
+('SP00000011', N'Vòng cổ cho chó size S',      N'Phụ kiện', 70000,  'Collar size S'),
+('SP00000012', N'Vòng cổ cho chó size M',      N'Phụ kiện', 80000,  'Collar size M'),
+('SP00000013', N'Vòng cổ cho mèo có chuông',   N'Phụ kiện', 60000,  'Cat collar bell'),
+('SP00000014', N'Dây dắt chó 1.2m',            N'Phụ kiện', 90000,  'Leash 1.2m'),
+('SP00000015', N'Rọ mõm chó size M',           N'Phụ kiện', 75000,  'Muzzle size M'),
+('SP00000016', N'Áo thú cưng size S',          N'Phụ kiện', 99000,  'Pet clothes S'),
+('SP00000017', N'Áo thú cưng size M',          N'Phụ kiện', 109000, 'Pet clothes M'),
+('SP00000018', N'Bát ăn inox 0.8L',            N'Phụ kiện', 55000,  'Stainless bowl'),
+('SP00000019', N'Bình nước du lịch 500ml',     N'Phụ kiện', 69000,  'Travel bottle'),
+('SP00000020', N'Khay vệ sinh mèo size M',     N'Phụ kiện', 150000, 'Litter tray'),
+
+('SP00000021', N'Cát vệ sinh mèo 5L',          N'Vệ sinh', 115000, 'Cat litter 5L'),
+('SP00000022', N'Cát vệ sinh mèo 10L',         N'Vệ sinh', 205000, 'Cat litter 10L'),
+('SP00000023', N'Bàn chải lông thú cưng',      N'Vệ sinh', 65000,  'Brush'),
+('SP00000024', N'Kéo cắt móng',                N'Vệ sinh', 45000,  'Nail clipper'),
+('SP00000025', N'Kem đánh răng thú cưng',      N'Vệ sinh', 65000,  'Toothpaste'),
+('SP00000026', N'Bánh thưởng cho chó 100g',    N'Thức ăn', 42000,  'Dog treats 100g'),
+('SP00000027', N'Bánh thưởng cho mèo 60g',     N'Thức ăn', 38000,  'Cat treats 60g'),
+('SP00000028', N'Đồ chơi bóng cao su',         N'Đồ chơi', 35000,  'Rubber ball'),
+('SP00000029', N'Đồ chơi cần câu mèo',         N'Đồ chơi', 49000,  'Cat teaser'),
+('SP00000030', N'Đồ chơi gặm cho chó',         N'Đồ chơi', 59000,  'Chew toy');
+
+INSERT INTO SANPHAM_CHINHANH (MaChiNhanh, MaSanPham, SoLuong)
+VALUES
+-- CN01
+('CN01','SP00000001',20), ('CN01','SP00000003',18), ('CN01','SP00000005',40), ('CN01','SP00000007',15), ('CN01','SP00000009',12),
+('CN01','SP00000011',25), ('CN01','SP00000014',22), ('CN01','SP00000018',30), ('CN01','SP00000021',16), ('CN01','SP00000028',35),
+
+-- CN02
+('CN02','SP00000002',14), ('CN02','SP00000004',12), ('CN02','SP00000006',28), ('CN02','SP00000008',16), ('CN02','SP00000010',10),
+('CN02','SP00000012',20), ('CN02','SP00000013',18), ('CN02','SP00000019',22), ('CN02','SP00000022',11), ('CN02','SP00000029',27),
+
+-- CN03
+('CN03','SP00000001',17), ('CN03','SP00000002',13), ('CN03','SP00000005',35), ('CN03','SP00000006',26), ('CN03','SP00000009',14),
+('CN03','SP00000015',12), ('CN03','SP00000016',18), ('CN03','SP00000020',9),  ('CN03','SP00000023',21), ('CN03','SP00000030',19),
+
+-- CN04
+('CN04','SP00000003',16), ('CN04','SP00000004',10), ('CN04','SP00000007',14), ('CN04','SP00000008',12), ('CN04','SP00000021',13),
+('CN04','SP00000024',25), ('CN04','SP00000025',22), ('CN04','SP00000026',30), ('CN04','SP00000028',40), ('CN04','SP00000029',33),
+
+-- CN05
+('CN05','SP00000002',11), ('CN05','SP00000003',15), ('CN05','SP00000010',9),  ('CN05','SP00000011',18), ('CN05','SP00000014',16),
+('CN05','SP00000017',14), ('CN05','SP00000018',22), ('CN05','SP00000022',12), ('CN05','SP00000027',28), ('CN05','SP00000030',20),
+
+-- CN06
+('CN06','SP00000001',12), ('CN06','SP00000004',11), ('CN06','SP00000006',22), ('CN06','SP00000009',10), ('CN06','SP00000020',8),
+('CN06','SP00000023',18), ('CN06','SP00000024',20), ('CN06','SP00000026',26), ('CN06','SP00000027',24), ('CN06','SP00000028',31),
+
+-- CN07
+('CN07','SP00000005',30), ('CN07','SP00000007',12), ('CN07','SP00000008',13), ('CN07','SP00000011',20), ('CN07','SP00000012',16),
+('CN07','SP00000015',11), ('CN07','SP00000019',14), ('CN07','SP00000021',12), ('CN07','SP00000029',25), ('CN07','SP00000030',18),
+
+-- CN08
+('CN08','SP00000002',12), ('CN08','SP00000003',14), ('CN08','SP00000006',20), ('CN08','SP00000009',9),  ('CN08','SP00000013',17),
+('CN08','SP00000016',15), ('CN08','SP00000017',13), ('CN08','SP00000022',10), ('CN08','SP00000025',18), ('CN08','SP00000028',29),
+
+-- CN09
+('CN09','SP00000001',13), ('CN09','SP00000004',12), ('CN09','SP00000005',32), ('CN09','SP00000010',8),  ('CN09','SP00000014',18),
+('CN09','SP00000018',24), ('CN09','SP00000020',10), ('CN09','SP00000023',16), ('CN09','SP00000026',27), ('CN09','SP00000029',30);
+
+INSERT INTO DANHGIA (MaDanhGia, DiemChatLuong, MucDoHaiLong, BinhLuan, MaKhachHang, MaPhieu)
+VALUES
+('DG00000001', 5, N'Hài lòng',     N'Bác sĩ tư vấn rõ ràng',              'KH00000001', 'PH00000001'),
+('DG00000002', 4, N'Hài lòng',     N'Nhân viên nhiệt tình',               'KH00000001', 'PH00000002'),
+('DG00000003', 3, N'Bình thường',  N'Chờ hơi lâu',                        'KH00000001', 'PH00000003'),
+('DG00000004', 5, N'Hài lòng',     N'Dịch vụ tốt, sẽ quay lại',           'KH00000002', 'PH00000004'),
+('DG00000005', 2, N'Không hài lòng',N'Có vấn đề khi đặt lịch',            'KH00000002', 'PH00000005'),
+('DG00000006', 3, N'Bình thường',  N'Ổn nhưng cần cải thiện tốc độ',      'KH00000003', 'PH00000006'),
+('DG00000007', 5, N'Hài lòng',     N'Khám nhanh và kỹ',                   'KH00000003', 'PH00000007'),
+('DG00000008', 3, N'Bình thường',  N'Nhắc lịch ok',                       'KH00000003', 'PH00000008'),
+('DG00000009', 4, N'Hài lòng',     N'Tư vấn ổn',                          'KH00000003', 'PH00000009'),
+('DG00000010', 5, N'Hài lòng',     N'Phòng khám sạch sẽ',                 'KH00000004', 'PH00000010'),
+
+('DG00000011', 5, N'Hài lòng',     N'Tiêm nhẹ nhàng, thú cưng không sợ',  'KH00000005', 'PH00000011'),
+('DG00000012', 4, N'Hài lòng',     N'Hướng dẫn chăm sóc sau tiêm rõ',     'KH00000006', 'PH00000015'),
+('DG00000013', 3, N'Bình thường',  N'Giá hơi cao',                        'KH00000005', 'PH00000012'),
+('DG00000014', 4, N'Hài lòng',     N'Nhắc lịch tái tiêm tốt',             'KH00000005', 'PH00000013'),
+('DG00000015', 3, N'Bình thường',  N'Chờ tới lượt hơi lâu',               'KH00000007', 'PH00000016'),
+
+('DG00000016', 4, N'Hài lòng',     N'Mua hàng nhanh',                     'KH00000001', 'PH00000021'),
+('DG00000017', 5, N'Hài lòng',     N'Nhân viên tư vấn đúng nhu cầu',      'KH00000002', 'PH00000022'),
+('DG00000018', 3, N'Bình thường',  N'Thanh toán hơi chậm',                'KH00000003', 'PH00000023'),
+('DG00000019', 4, N'Hài lòng',     N'Hàng đúng mô tả',                    'KH00000004', 'PH00000024'),
+('DG00000020', 5, N'Hài lòng',     N'Đóng gói cẩn thận',                   'KH00000010', 'PH00000030');
+
+INSERT INTO DANHGIA_NHANVIEN (MaNhanVien, MaDanhGia, DiemDanhGia, NhanXet)
+-- Chấm NV Tiếp tân/Bán hàng (luôn có trong PHIEU của bạn)
+SELECT 
+    p.MaNhanVienTiepTan_BanHang AS MaNhanVien,
+    d.MaDanhGia,
+    CASE 
+        WHEN d.DiemChatLuong >= 5 THEN 5
+        WHEN d.DiemChatLuong = 4 THEN 4
+        WHEN d.DiemChatLuong = 3 THEN 3
+        WHEN d.DiemChatLuong = 2 THEN 2
+        ELSE 1
+    END AS DiemDanhGia,
+    CASE d.MucDoHaiLong
+        WHEN N'Hài lòng' THEN N'Hỗ trợ tốt'
+        WHEN N'Bình thường' THEN N'Hỗ trợ ổn'
+        ELSE N'Cần cải thiện'
+    END AS NhanXet
+FROM DANHGIA d
+JOIN PHIEU p ON p.MaPhieu = d.MaPhieu
+WHERE p.MaNhanVienTiepTan_BanHang IS NOT NULL;
+
+-- Chấm NV Bác sĩ (chỉ có ở Khám bệnh / Tiêm phòng)
+INSERT INTO DANHGIA_NHANVIEN (MaNhanVien, MaDanhGia, DiemDanhGia, NhanXet)
+SELECT 
+    p.MaNhanVienBacSi AS MaNhanVien,
+    d.MaDanhGia,
+    d.DiemChatLuong AS DiemDanhGia,
+    CASE d.MucDoHaiLong
+        WHEN N'Hài lòng' THEN N'Tư vấn tốt'
+        WHEN N'Bình thường' THEN N'Tư vấn ổn'
+        ELSE N'Cần cải thiện'
+    END AS NhanXet
+FROM DANHGIA d
+JOIN PHIEU p ON p.MaPhieu = d.MaPhieu
+WHERE p.MaNhanVienBacSi IS NOT NULL;
+
+
 select * from THEHOIVIEN
 select * from TAIKHOAN
 select * from KHACHHANG
@@ -503,3 +714,6 @@ select * from VACXIN
 select * from GOITIEM_VACXIN
 select * from HOADON
 select * from PHIEU
+select * from PHIEUMUAHANG
+select * from DANHGIA
+select * from DANHGIA_NHANVIEN
