@@ -471,3 +471,36 @@ export const getBranchInventoryStats = async (req, res) => {
     });
   }
 };
+export const createPrescription = async (req, res) => {
+    try {
+        const { branchId } = req.params;
+        // Dữ liệu từ Frontend gửi lên
+        const { maPhieuKham, ngayLap, GhiChu, danhSachThuoc } = req.body;
+
+        // Validate dữ liệu cơ bản
+        if (!maPhieuKham || !danhSachThuoc || !Array.isArray(danhSachThuoc) || danhSachThuoc.length === 0) {
+            return res.status(400).json({ error: "Dữ liệu không hợp lệ. Cần có mã phiếu khám và danh sách thuốc." });
+        }
+
+        const pool = await poolPromise;
+
+        // Chuyển mảng thuốc thành chuỗi JSON để gửi xuống SQL Procedure
+        // Ví dụ: '[{"MaThuoc":"T001","SoLuong":2}, ...]'
+        const jsonThuoc = JSON.stringify(danhSachThuoc);
+
+        await pool.request()
+            .input('MaPhieuKham', sql.Char(10), maPhieuKham)
+            .input('NgayLap', sql.Date, ngayLap || new Date())
+            .input('GhiChu', sql.NText, GhiChu || "")
+            .input('MaChiNhanh', sql.Char(10), branchId)
+            .input('DanhSachThuoc', sql.NVarChar(sql.MAX), jsonThuoc) // Quan trọng: Gửi JSON
+            .execute('SP_BacSi_TaoToaThuoc'); // Gọi đúng tên Procedure mới
+
+        res.json({ message: "Tạo toa thuốc thành công!" });
+
+    } catch (error) {
+        console.error("Lỗi tạo toa thuốc:", error);
+        // Trả về lỗi chi tiết (ví dụ: kho hết hàng)
+        res.status(500).json({ error: "Lỗi khi tạo toa thuốc", details: error.message });
+    }
+};

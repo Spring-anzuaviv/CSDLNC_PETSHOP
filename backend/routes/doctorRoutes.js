@@ -22,5 +22,6 @@ router.get("/vaccination-records", authMiddleware, doctorController.searchVaccin
 router.get("/vaccination-records/:id", authMiddleware, doctorController.getVaccinationRecordDetail);
 router.post("/vaccination-records/item", authMiddleware, doctorController.addVaccineItem);
 router.delete("/vaccination-records/item", authMiddleware, doctorController.deleteVaccineItem);
+router.post("/prescriptions", authMiddleware, doctorController.createPrescription);
 
 export default router;

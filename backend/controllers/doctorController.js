@@ -93,12 +93,29 @@ export const getExamRecordDetail = async (req, res) => {
     }
 };
 
-// 5. Cập nhật phiếu khám (Bác sĩ điền bệnh án & kê toa)
+// 5. Tạo toa thuốc
+// SP: sp_TaoToaThuoc
+export const createPrescription = async (req, res) => {
+    try {
+        const { maPhieuKham, ghiChu } = req.body;
+        const pool = await poolPromise;
+        await pool.request()
+            .input("MaPhieuKham", sql.Char(10), maPhieuKham)
+            .input("GhiChu", sql.NVarChar(sql.MAX), ghiChu)
+            .execute("sp_TaoToaThuoc");
+
+        res.json({ success: true, message: "Tạo toa thuốc thành công!" });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+};
+
+// 6. Cập nhật phiếu khám (Bác sĩ điền bệnh án & kê toa)
 // SP: sp_CapNhatPhieuKhamBenh
 export const updateExamRecord = async (req, res) => {
     try {
-        const { id } = req.params; // MaPhieuKham
-        const { TrieuChung, ChanDoan, NgayHenTaiKham, GhiChuToaThuoc } = req.body;
+        const { id } = req.params;
+        const { TrieuChung, ChanDoan, NgayHenTaiKham } = req.body;
 
         const pool = await poolPromise;
         await pool.request()
@@ -106,25 +123,17 @@ export const updateExamRecord = async (req, res) => {
             .input("TrieuChung", sql.NVarChar(100), TrieuChung)
             .input("ChanDoan", sql.NVarChar(100), ChanDoan)
             .input("NgayHenTaiKham", sql.Date, NgayHenTaiKham ? new Date(NgayHenTaiKham) : null)
-            .input("GhiChuToaThuoc", sql.NVarChar(100), GhiChuToaThuoc)
             .execute("sp_CapNhatPhieuKhamBenh");
 
-        res.json({
-            success: true,
-            message: "Cập nhật bệnh án thành công",
-        });
+        res.json({ success: true, message: "Lưu bệnh án thành công!" });
     } catch (err) {
-        console.error("❌ Lỗi cập nhật phiếu:", err);
-        // Bắt lỗi từ SQL (ví dụ: ngày tái khám sai, trigger chặn)
-        if (err.message && err.message.includes("Lỗi:")) {
-            return res.status(400).json({ success: false, message: err.message });
-        }
-        res.status(500).json({ success: false, message: "Lỗi server: " + err.message });    }
+        res.status(500).json({ success: false, message: err.message });
+    }
 };
 
 // ================== QUẢN LÝ TIÊM PHÒNG (VACCINE) ==================
 
-// 6. Tìm kiếm danh sách vắc-xin (và xem tồn kho)
+// 7. Tìm kiếm danh sách vắc-xin (và xem tồn kho)
 // SP: sp_TimKiemHienThiVacXin
 export const searchVaccines = async (req, res) => {
     try {
@@ -145,7 +154,7 @@ export const searchVaccines = async (req, res) => {
     }
 };
 
-// 7. Lấy chi tiết phiếu tiêm phòng (Gồm thông tin chung và danh sách mũi tiêm)
+// 8. Lấy chi tiết phiếu tiêm phòng (Gồm thông tin chung và danh sách mũi tiêm)
 // SP: sp_LayChiTietPhieuTiem
 export const getVaccinationRecordDetail = async (req, res) => {
     try {
@@ -175,7 +184,7 @@ export const getVaccinationRecordDetail = async (req, res) => {
     }
 };
 
-// 8. Thêm mũi tiêm vào phiếu (Lưu phiếu tiêm - Có trừ tồn kho)
+// 9. Thêm mũi tiêm vào phiếu (Lưu phiếu tiêm - Có trừ tồn kho)
 // SP: sp_ThemMuiTiem
 export const addVaccineItem = async (req, res) => {
     try {
@@ -203,7 +212,7 @@ export const addVaccineItem = async (req, res) => {
     }
 };
 
-// 9. Xóa mũi tiêm (Hoàn lại tồn kho)
+// 10. Xóa mũi tiêm (Hoàn lại tồn kho)
 // SP: sp_XoaMuiTiem
 export const deleteVaccineItem = async (req, res) => {
     try {
@@ -226,7 +235,7 @@ export const deleteVaccineItem = async (req, res) => {
     }
 };
 
-// 10. Tìm kiếm phiếu tiêm phòng (MỚI)
+// 11. Tìm kiếm phiếu tiêm phòng (MỚI)
 // SP: sp_TimKiemPhieuTiem
 export const searchVaccinationRecords = async (req, res) => {
     try {

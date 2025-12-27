@@ -86,3 +86,13 @@ export async function deleteVaccineItem(maPhieu, maVacXin) {
     });
     return res.json();
 }
+export async function createPrescription(data) {
+    const res = await fetch(`${API_BASE_URL}/api/doctor/prescriptions`, {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify(data),
+    });
+    const result = await res.json();
+    if (!res.ok) throw new Error(result.message);
+    return result;
+}
