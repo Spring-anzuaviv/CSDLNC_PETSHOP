@@ -504,3 +504,19 @@ export const createPrescription = async (req, res) => {
         res.status(500).json({ error: "Lỗi khi tạo toa thuốc", details: error.message });
     }
 };
+
+export const searchVaccinationRecords = async (req, res) => {
+    try {
+        const { keyword } = req.query;
+        const pool = await poolPromise;
+
+        const result = await pool.request()
+            .input('Keyword', sql.NVarChar(100), keyword || "")
+            .execute('sp_TimKiemPhieuTiem'); // Gọi procedure vừa sửa
+
+        res.json(result.recordset);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Lỗi khi tìm kiếm phiếu tiêm' });
+    }
+};
