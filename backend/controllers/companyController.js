@@ -32,7 +32,7 @@ export const getRevenueByTimeRange = async (req, res) => {
             .request()
             .input('LoaiThoiGian', sql.NVarChar(10), timeRange)
             .input('Nam', sql.Int, parseInt(year))
-            .input('MaChiNhanh', sql.Char(10), branchParam)
+            .input('MaChiNhanh', sql.Char(10), !branchId || branchId === "all" ? null : branchId)
             .execute('SP_DoanhThu_TheoKhoangThoiGian');
         res.json(result.recordset);
     } catch (error) {

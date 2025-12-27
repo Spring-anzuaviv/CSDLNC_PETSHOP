@@ -13,7 +13,7 @@ export const getBranchStats = async (req, res) => {
 
     const petStatsResult = await pool.request()
       .input('MaChiNhanh', sql.Char(10), branchId)
-      .execute('SP_ThongKeThuCungTheoLoai');
+      .execute('SP_CN_ThongKeThuCungTheoLoai');
 
     const memberStatsResult = await pool.request()
       .input('MaChiNhanh', sql.Char(10), branchId)
@@ -182,9 +182,9 @@ export const getBranchEmployeesList = async (req, res) => {
   try {
     const pool = await poolPromise
     const branchId = req.params.branchId;
-    const branchparam = !branchId || branchId === "all" ? null : branchId
+    const branchparam = !branchId || branchId === "all" ? null : branchId;
     const result = await pool.request()
-      .input("MaChiNhanh", sql.Char(10), branchParam)
+      .input("MaChiNhanh", sql.Char(10), !branchId || branchId === "all" ? null : branchId)
       .execute("SP_CN_ThongKeNhanVien")
 
     res.json(result.recordset)
@@ -237,7 +237,7 @@ export const getBranchRevenueByService = async (req, res) => {
     const branchParam = !branchId || branchId === "all" ? null : branchId
     const pool = await poolPromise
     const result = await pool.request()
-      .input("MaChiNhanh", sql.Char(10), branchParam)
+      .input("MaChiNhanh", sql.Char(10), !branchId || branchId === "all" ? null : branchId)
       .input("Thang", sql.Int, Number(month))
       .input("Nam", sql.Int, Number(year))
       .execute("SP_CN_ThongKeDoanhThuTheoDichVu")
@@ -256,7 +256,7 @@ export const getBranchRevenue6Months = async (req, res) => {
     const {branchId} = req.params;
     const branchParam = !branchId || branchId === "all" ? null : branchId
        const result = await pool.request()
-      .input("MaChiNhanh", sql.Char(10), branchParam)
+      .input("MaChiNhanh", sql.Char(10), !branchId || branchId === "all" ? null : branchId)
       .execute("SP_CN_ThongKeDoanhThu6ThangGanNhat");
 
     res.json(result.recordset)
@@ -294,7 +294,7 @@ export const findEmployees = async (req, res) => {
     const pool = await poolPromise;
 
     const result = await pool.request()
-      .input('MaChiNhanh', sql.Char(10), branchParam)
+      .input('MaChiNhanh', sql.Char(10), !branchId || branchId === "all" ? null : branchId)
       .input('HoTen', sql.NVarChar(50), name || null)
       .execute('SP_CN_TimKiemNhanVien');  
     res.json(result.recordset);
@@ -312,7 +312,7 @@ export const findMedicines = async (req, res) => {
     const pool = await poolPromise;
     const result = await pool.request()
       .input('TenThuoc', sql.NVarChar(70), name || null)
-      .input('MaChiNhanh', sql.Char(10), branchParam)
+      .input('MaChiNhanh', sql.Char(10), !branchId || branchId === "all" ? null : branchId)
       .execute('SP_CN_TimKiemThuoc');
     res.json(result.recordset);
   } catch (error) {
@@ -330,7 +330,7 @@ export const findVaccines = async (req, res) => {
     const pool = await poolPromise;
     const result = await pool.request()
       .input('TenVacXin', sql.NVarChar(100), name || null)
-      .input('MaChiNhanh', sql.Char(10), branchParam)
+      .input('MaChiNhanh', sql.Char(10), !branchId || branchId === "all" ? null : branchId)
       .execute('SP_CN_TimKiemVacXin');
     res.json(result.recordset);
   } catch (error) {
@@ -346,7 +346,7 @@ export const findProducts = async (req, res) => {
     const { name } = req.query;
     const pool = await poolPromise;
     const result = await pool.request()
-      .input('MaChiNhanh', sql.Char(10), branchParam)
+      .input('MaChiNhanh', sql.Char(10), !branchId || branchId === "all" ? null : branchId)
       .input('TenSanPham', sql.NVarChar(100), name || null)
       .execute('SP_CN_TimKiemSanPham');
     res.json(result.recordset);
@@ -364,12 +364,12 @@ export const getBranchDoctorRevenueStats = async (req, res) => {
     const { month, year } = req.query;
     const pool = await poolPromise;
     const tiemPhongResult = await pool.request()
-      .input("MaChiNhanh", sql.Char(10), branchParam)
+      .input("MaChiNhanh", sql.Char(10), !branchId || branchId === "all" ? null : branchId)
       .input("Thang", sql.Int, Number(month)) 
       .input("Nam", sql.Int, Number(year))
       .execute("SP_CN_ThongKeTiemPhongBacSi");
     const khamBenhResult = await pool.request()
-      .input("MaChiNhanh", sql.Char(10), branchParam)
+      .input("MaChiNhanh", sql.Char(10), !branchId || branchId === "all" ? null : branchId)
       .input("Thang", sql.Int, Number(month))
       .input("Nam", sql.Int, Number(year))
       .execute("SP_CN_ThongKeKhamBenhBacSi");
@@ -391,17 +391,17 @@ export const getBranchProductRevenueStats = async (req, res) => {
     const { month, year } = req.query;
     const pool = await poolPromise;
     const productResult = await pool.request()
-      .input("MaChiNhanh", sql.Char(10), branchParam)
+      .input("MaChiNhanh", sql.Char(10), !branchId || branchId === "all" ? null : branchId)
       .input("Thang", sql.Int, Number(month))
       .input("Nam", sql.Int, Number(year))
       .execute("SP_CN_ThongKeDoanhThuSanPham");
     const medicineResult = await pool.request()
-      .input("MaChiNhanh", sql.Char(10), branchParam)  
+      .input("MaChiNhanh", sql.Char(10), !branchId || branchId === "all" ? null : branchId)  
       .input("Thang", sql.Int, Number(month))
       .input("Nam", sql.Int, Number(year))
       .execute("SP_CN_ThongKeDoanhThuThuoc");
     const vaccineResult = await pool.request()
-      .input("MaChiNhanh", sql.Char(10), branchParam)
+      .input("MaChiNhanh", sql.Char(10), !branchId || branchId === "all" ? null : branchId)
       .input("Thang", sql.Int, Number(month))
       .input("Nam", sql.Int, Number(year))
       .execute("SP_CN_ThongKeDoanhThuVacXin");
@@ -444,17 +444,17 @@ export const getBranchInventoryStats = async (req, res) => {
 
     // Thống kê thuốc
     const medicineResult = await pool.request()
-      .input('MaChiNhanh', sql.Char(10), branchParam)
+      .input('MaChiNhanh', sql.Char(10), !branchId || branchId === "all" ? null : branchId)
       .execute('SP_CN_ThongKeThuoc');
 
     // Thống kê sản phẩm
     const productResult = await pool.request()
-      .input('MaChiNhanh', sql.Char(10), branchParam)
+      .input('MaChiNhanh', sql.Char(10), !branchId || branchId === "all" ? null : branchId)
       .execute('SP_CN_ThongKeSanPham');
 
     // Thống kê vắc xin
     const vaccineResult = await pool.request()
-      .input('MaChiNhanh', sql.Char(10), branchParam)
+      .input('MaChiNhanh', sql.Char(10), !branchId || branchId === "all" ? null : branchId)
       .execute('SP_CN_ThongKeVacXin');
 
     res.json({
