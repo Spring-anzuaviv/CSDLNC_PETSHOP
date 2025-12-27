@@ -6,6 +6,7 @@ import AppointmentManagement from "@/components/receptionist/AppointmentManageme
 import CustomerLookup from "@/components/receptionist/CustomerLookup"
 import VaccinationManagement from "@/components/receptionist/VaccinationManagement"
 import ProductManagement from "@/components/receptionist/ProductManagement"
+import MedicineManagement from "@/components/receptionist/MedicineManagement"
 import InvoiceCreateAdvanced from "@/components/receptionist/InvoiceCreateAdvanced"
 import VaccinationReceiptForm from "@/components/receptionist/VaccinationReceiptForm"
 import PurchaseReceiptForm from "@/components/receptionist/PurchaseReceiptForm"
@@ -22,7 +23,8 @@ export default function ReceptionistDashboard({ user, onLogout }) {
     { id: "invoices", label: "Hóa đơn", icon: "📋" },
     { id: "loyalty", label: "Điểm loyalty", icon: "⭐" },
     { id: "vaccination", label: "Vắc xin", icon: "🛍️" },
-    { id: "product", label: "Sản phẩm", icon: "️🛍️"}
+    { id: "product", label: "Sản phẩm", icon: "️🛍️"},
+    { id: "medicine", label: "Thuốc", icon: "️🛍️"}
   ]
 
   const renderContent = () => {
@@ -43,6 +45,8 @@ export default function ReceptionistDashboard({ user, onLogout }) {
         return <VaccinationManagement />
       case "product":
         return <ProductManagement />
+      case "medicine":
+        return <MedicineManagement  />
       default:
         return null
     }

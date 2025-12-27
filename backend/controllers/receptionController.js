@@ -258,12 +258,14 @@ export const getVaccineDetails = async (req, res) => {
 // BH4: Xem chi tiết thuốc
 export const getDrugDetails = async (req, res) => {
     try {
-        const { id } = req.query;
+        const { id } = req.params;
+        const { search } = req.query;
 
         const pool = await poolPromise;
         const result = await pool
             .request()
-            .input("MaThuoc", sql.Char(10), id || null)
+            .input("MaChiNhanh", sql.Char(10), id.trim())
+            .input("SearchTerm", sql.NVarChar(100), search || null)
             .execute("sp_Stock_GetDrugDetails");
 
         res.json({

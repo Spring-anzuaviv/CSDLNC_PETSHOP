@@ -130,7 +130,7 @@ export default function AppointmentManagement() {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-card rounded-lg p-4 shadow-md border border-border">
           <p className="text-sm text-muted-foreground">Tổng lịch hẹn</p>
-          <p className="text-3xl font-bold text-primary">{appointments.filter((a) => a.TrangThai === "Mới" || a.TrangThai === "Đã đặt").length}</p>
+          <p className="text-3xl font-bold text-primary">{appointments.filter((a) => a.TrangThai === "Mới" || a.TrangThai === "Đã đến" || a.TrangThai === "Đã xác nhận" || a.TrangThai === "Đã hủy").length}</p>
         </div>
         <div className="bg-card rounded-lg p-4 shadow-md border border-border">
           <p className="text-sm text-muted-foreground">Đã xác nhận</p>
@@ -141,18 +141,8 @@ export default function AppointmentManagement() {
         <div className="bg-card rounded-lg p-4 shadow-md border border-border">
           <p className="text-sm text-muted-foreground">Chưa xác nhận</p>
           <p className="text-3xl font-bold text-warning">
-            {appointments.filter((a) => a.TrangThai === "Chưa xác nhận").length}
+            {appointments.filter((a) => a.TrangThai === "Mới").length}
           </p>
-        </div>
-        <div className="bg-card rounded-lg p-4 shadow-md border border-border">
-          <p className="text-sm text-muted-foreground">Hủy</p>
-          <p className="text-3xl font-bold text-destructive">
-            {appointments.filter((a) => a.TrangThai === "Hủy").length}
-          </p>
-        </div>
-        <div className="bg-card rounded-lg p-4 shadow-sm border border-border">
-          <p className="text-sm text-muted-foreground">Tổng cộng hôm nay</p>
-          <p className="text-3xl font-bold text-primary">{appointments.length}</p>
         </div>
       </div>
 

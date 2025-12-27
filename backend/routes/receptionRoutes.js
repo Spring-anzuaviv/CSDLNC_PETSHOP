@@ -43,4 +43,6 @@ router.post('/purchase-receipts', createPurchaseReceipt);
 
 router.get("/:id/products", getProductDetails);
 
+router.get("/:id/drugs", getDrugDetails);
+
 export default router;
