@@ -18,6 +18,7 @@ router.put("/exams/:id", authMiddleware, doctorController.updateExamRecord);
 
 // --- Nhóm 3: Tiêm phòng & Vắc-xin ---
 router.get("/vaccines", authMiddleware, doctorController.searchVaccines);
+router.get("/vaccination-records", authMiddleware, doctorController.searchVaccinationRecords); // <-- THÊM MỚI
 router.get("/vaccination-records/:id", authMiddleware, doctorController.getVaccinationRecordDetail);
 router.post("/vaccination-records/item", authMiddleware, doctorController.addVaccineItem);
 router.delete("/vaccination-records/item", authMiddleware, doctorController.deleteVaccineItem);

@@ -98,15 +98,15 @@ export const getExamRecordDetail = async (req, res) => {
 export const updateExamRecord = async (req, res) => {
     try {
         const { id } = req.params; // MaPhieuKham
-        const { trieuChung, chanDoan, ngayHenTaiKham, ghiChuToaThuoc } = req.body;
+        const { TrieuChung, ChanDoan, NgayHenTaiKham, GhiChuToaThuoc } = req.body;
 
         const pool = await poolPromise;
         await pool.request()
             .input("MaPhieuKham", sql.Char(10), id)
-            .input("TrieuChung", sql.NVarChar(100), trieuChung)
-            .input("ChanDoan", sql.NVarChar(100), chanDoan)
-            .input("NgayHenTaiKham", sql.Date, ngayHenTaiKham ? new Date(ngayHenTaiKham) : null)
-            .input("GhiChuToaThuoc", sql.NVarChar(100), ghiChuToaThuoc)
+            .input("TrieuChung", sql.NVarChar(100), TrieuChung)
+            .input("ChanDoan", sql.NVarChar(100), ChanDoan)
+            .input("NgayHenTaiKham", sql.Date, NgayHenTaiKham ? new Date(NgayHenTaiKham) : null)
+            .input("GhiChuToaThuoc", sql.NVarChar(100), GhiChuToaThuoc)
             .execute("sp_CapNhatPhieuKhamBenh");
 
         res.json({
@@ -119,8 +119,7 @@ export const updateExamRecord = async (req, res) => {
         if (err.message && err.message.includes("Lỗi:")) {
             return res.status(400).json({ success: false, message: err.message });
         }
-        res.status(500).json({ success: false, message: "Lỗi server" });
-    }
+        res.status(500).json({ success: false, message: "Lỗi server: " + err.message });    }
 };
 
 // ================== QUẢN LÝ TIÊM PHÒNG (VACCINE) ==================
@@ -223,6 +222,27 @@ export const deleteVaccineItem = async (req, res) => {
         });
     } catch (err) {
         console.error("❌ Lỗi xóa mũi tiêm:", err);
+        res.status(500).json({ success: false, message: "Lỗi server" });
+    }
+};
+
+// 10. Tìm kiếm phiếu tiêm phòng (MỚI)
+// SP: sp_TimKiemPhieuTiem
+export const searchVaccinationRecords = async (req, res) => {
+    try {
+        const { keyword } = req.query;
+        const pool = await poolPromise;
+
+        const result = await pool.request()
+            .input("Keyword", sql.NVarChar(100), keyword || "")
+            .execute("sp_TimKiemPhieuTiem");
+
+        res.json({
+            success: true,
+            data: result.recordset,
+        });
+    } catch (err) {
+        console.error("❌ Lỗi tìm phiếu tiêm:", err);
         res.status(500).json({ success: false, message: "Lỗi server" });
     }
 };

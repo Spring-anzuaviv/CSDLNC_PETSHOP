@@ -1,165 +1,210 @@
+// frontend/components/veterinarian/VaccineManagement.jsx
 "use client";
 import { useState, useEffect } from "react";
+import VaccineEntryForm from "./VaccineEntryForm";
 import DataTable from "@/components/common/DataTable";
-import { searchVaccines, getVaccinationRecord, addVaccineItem, deleteVaccineItem } from "@/lib/doctorService";
+import { searchVaccines, getVaccinationRecord, deleteVaccineItem } from "@/lib/doctorService";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
 export default function VaccineManagement() {
+    // State cho Kho Vắc-xin
     const [vaccines, setVaccines] = useState([]);
-    const [search, setSearch] = useState("");
+    const [searchVacxinTerm, setSearchVacxinTerm] = useState("");
 
-    // State cho phiếu tiêm đang mở
-    const [currentPhieuId, setCurrentPhieuId] = useState(""); // Mã phiếu nhập tay để test
-    const [phieuData, setPhieuData] = useState(null); // Dữ liệu phiếu lấy từ API
+    // State cho Phiếu Tiêm (Xử lý chi tiết)
+    const [searchId, setSearchId] = useState("");
+    const [phieuData, setPhieuData] = useState(null);
+    const [loading, setLoading] = useState(false);
 
-    // Form thêm mũi tiêm
-    const [selectedVacxin, setSelectedVacxin] = useState("");
-    const [lieuLuong, setLieuLuong] = useState("1ml");
-    const [ngayTiem, setNgayTiem] = useState(new Date().toISOString().split("T")[0]);
-
-    // 1. Tìm kiếm Vắc-xin có sẵn
+    // 1. TÌM KIẾM VẮC-XIN (BACKEND)
+    // Debounce: Chờ user gõ xong 500ms mới gọi API
     useEffect(() => {
-        searchVaccines(search).then(res => setVaccines(res.data));
-    }, [search]);
+        const timer = setTimeout(() => {
+            // Gọi API sp_TimKiemHienThiVacXin
+            searchVaccines(searchVacxinTerm).then(res => setVaccines(res.data || []));
+        }, 500);
+        return () => clearTimeout(timer);
+    }, [searchVacxinTerm]);
 
-    // 2. Load chi tiết phiếu tiêm
+    // 2. TÌM & MỞ PHIẾU TIÊM (BACKEND)
+    // Gọi API sp_LayChiTietPhieuTiem
     const loadPhieuTiem = async () => {
-        if (!currentPhieuId) return;
+        if (!searchId.trim()) return alert("Vui lòng nhập mã phiếu (VD: PT001)!");
+
+        setLoading(true);
         try {
-            const res = await getVaccinationRecord(currentPhieuId);
-            setPhieuData(res); // res gồm { info: {}, items: [] }
+            const res = await getVaccinationRecord(searchId);
+            if(res.info) {
+                setPhieuData(res);
+            } else {
+                setPhieuData(null);
+                alert("Không tìm thấy phiếu tiêm này!");
+            }
         } catch (err) {
-            alert("Không tìm thấy phiếu tiêm: " + currentPhieuId);
+            console.error(err);
+            alert("Lỗi kết nối hoặc không tìm thấy phiếu!");
             setPhieuData(null);
+        } finally {
+            setLoading(false);
         }
     };
 
-    // 3. Thêm mũi tiêm
-    const handleAdd = async () => {
-        if (!selectedVacxin) return alert("Vui lòng chọn vắc-xin");
+    const handleDeleteItem = async (maVacXin) => {
+        if (!confirm("Bạn có chắc muốn xóa mũi tiêm này?")) return;
         try {
-            await addVaccineItem({
-                maPhieuTiemPhong: currentPhieuId,
-                maVacXin: selectedVacxin,
-                lieuLuong: parseFloat(lieuLuong) || 1.0,
-                ngayTiem: ngayTiem
-            });
-            alert("Thêm thành công!");
-            loadPhieuTiem(); // Reload lại danh sách mũi tiêm
+            await deleteVaccineItem(searchId, maVacXin);
+            await loadPhieuTiem(); // Reload lại phiếu sau khi xóa
+
+            // Reload lại kho vắc-xin (vì số lượng tồn thay đổi)
+            searchVaccines(searchVacxinTerm).then(res => setVaccines(res.data || []));
+
+            alert("Đã xóa thành công!");
         } catch (err) {
-            alert("Lỗi: " + err.message);
+            alert("Lỗi khi xóa: " + err.message);
         }
     };
 
-    // 4. Xóa mũi tiêm
-    const handleDelete = async (maVacXin) => {
-        if (!confirm("Bạn chắc chắn muốn xóa?")) return;
-        try {
-            await deleteVaccineItem(currentPhieuId, maVacXin);
-            loadPhieuTiem();
-        } catch (err) {
-            alert("Lỗi xóa: " + err.message);
-        }
-    };
+    const vacxinColumns = [
+        { key: "TenVacXin", label: "Tên vắc xin" },
+        { key: "TongTonKho", label: "Tồn kho" },
+        { key: "GiaBanVacXin", label: "Giá", render: (v) => formatCurrency(v) },
+        // Có thể thêm cột Hạn sử dụng nếu API trả về
+    ];
 
     return (
         <div className="space-y-8">
-            {/* KHU VỰC 1: TRA CỨU VẮC XIN */}
-            <div className="bg-white p-4 rounded shadow">
-                <h2 className="text-xl font-bold mb-4">Kho Vắc-xin</h2>
-                <input
-                    className="border p-2 w-full mb-4 rounded"
-                    placeholder="Tìm tên vắc xin..."
-                    onChange={(e) => setSearch(e.target.value)}
-                />
+
+            {/* --- PHẦN 1: KHO VẮC-XIN (SEARCH BACKEND) --- */}
+            <div className="bg-white p-6 rounded shadow border border-gray-200">
+                <h3 className="text-xl font-bold text-gray-800 mb-4">Kho Vắc-xin</h3>
+
+                {/* Ô INPUT TÌM KIẾM RIÊNG (Thay thế search của DataTable) */}
+                <div className="mb-4">
+                    <input
+                        className="w-full border p-2 rounded focus:ring-2 focus:ring-blue-500 outline-none"
+                        placeholder="🔍 Nhập tên vắc-xin để tìm kiếm..."
+                        value={searchVacxinTerm}
+                        onChange={(e) => setSearchVacxinTerm(e.target.value)}
+                    />
+                </div>
+
                 <DataTable
-                    columns={[
-                        { key: "TenVacXin", label: "Tên vắc xin" },
-                        { key: "TongTonKho", label: "Tồn kho" },
-                        { key: "GiaBanVacXin", label: "Giá", render: (v) => formatCurrency(v) },
-                    ]}
+                    columns={vacxinColumns}
                     data={vaccines}
-                    title="Danh sách vắc xin có sẵn"
+                    title="" // Bỏ title của table vì đã có h3 ở trên
+                    searchable={false} // <--- QUAN TRỌNG: TẮT SEARCH FRONTEND
+                    paginated={true}
+                    pageSize={5} // Hiển thị ít thôi cho gọn
                 />
             </div>
 
-            {/* KHU VỰC 2: XỬ LÝ PHIẾU TIÊM */}
-            <div className="bg-white p-4 rounded shadow border-t-4 border-blue-500">
+            {/* --- PHẦN 2: XỬ LÝ PHIẾU TIÊM PHÒNG --- */}
+            <div className="bg-white p-6 rounded shadow border-t-4 border-blue-500">
                 <h2 className="text-xl font-bold mb-4 text-blue-700">Xử lý Phiếu Tiêm Phòng</h2>
 
-                {/* Nhập mã phiếu để làm việc */}
-                <div className="flex gap-2 mb-6">
-                    <input
-                        className="border p-2 rounded flex-1"
-                        placeholder="Nhập mã phiếu (VD: PT001)..."
-                        value={currentPhieuId}
-                        onChange={(e) => setCurrentPhieuId(e.target.value)}
-                    />
-                    <button onClick={loadPhieuTiem} className="bg-blue-600 text-white px-4 py-2 rounded">Mở phiếu</button>
+                {/* Form nhập mã phiếu để mở */}
+                <div className="flex gap-4 mb-6 items-end bg-blue-50 p-4 rounded-lg">
+                    <div className="flex-1">
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Nhập Mã Phiếu Tiêm (Cần xử lý)
+                        </label>
+                        <input
+                            type="text"
+                            className="w-full border border-gray-300 rounded-md px-4 py-2 focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+                            placeholder="Ví dụ: PT001..."
+                            value={searchId}
+                            onChange={(e) => setSearchId(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && loadPhieuTiem()}
+                        />
+                    </div>
+                    <button
+                        onClick={loadPhieuTiem}
+                        disabled={loading}
+                        className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 font-medium h-10 disabled:opacity-50 transition shadow-sm"
+                    >
+                        {loading ? "Đang tải..." : "Mở Phiếu"}
+                    </button>
                 </div>
 
+                {/* Nội dung chi tiết phiếu (Chỉ hiện khi đã load được) */}
                 {phieuData && (
-                    <div className="space-y-4">
-                        {/* Thông tin chung */}
-                        <div className="bg-gray-100 p-4 rounded">
-                            <p><strong>Thú cưng:</strong> {phieuData.info.TenThuCung} ({phieuData.info.Loai} - {phieuData.info.Giong})</p>
-                            <p><strong>Khách hàng:</strong> {phieuData.info.HoTenKhachHang}</p>
-                            <p><strong>Tổng tiền:</strong> {formatCurrency(phieuData.info.TongTienTiem)}</p>
-                        </div>
+                    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
 
-                        {/* Form thêm mũi tiêm */}
-                        <div className="grid grid-cols-4 gap-2 items-end border p-4 rounded bg-blue-50">
-                            <div className="col-span-2">
-                                <label className="text-sm font-bold">Chọn vắc-xin</label>
-                                <select
-                                    className="w-full border p-2 rounded"
-                                    onChange={(e) => setSelectedVacxin(e.target.value)}
-                                >
-                                    <option value="">-- Chọn thuốc --</option>
-                                    {vaccines.map(v => (
-                                        <option key={v.MaVacXin} value={v.MaVacXin}>{v.TenVacXin} (Giá: {formatCurrency(v.GiaBanVacXin)})</option>
-                                    ))}
-                                </select>
+                        {/* A. Thông tin chung */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-gray-50 p-4 rounded border">
+                            <div>
+                                <p className="text-sm text-gray-500">Mã phiếu</p>
+                                <p className="font-bold text-lg">{phieuData.info.MaPhieuTiemPhong}</p>
                             </div>
                             <div>
-                                <label className="text-sm font-bold">Ngày tiêm</label>
-                                <input type="date" className="w-full border p-2 rounded" value={ngayTiem} onChange={e => setNgayTiem(e.target.value)} />
+                                <p className="text-sm text-gray-500">Khách hàng - Thú cưng</p>
+                                <p className="font-medium">{phieuData.info.HoTenKhachHang} - <span className="text-blue-600">{phieuData.info.TenThuCung}</span></p>
                             </div>
-                            <button onClick={handleAdd} className="bg-green-600 text-white p-2 rounded font-bold h-10">
-                                + Thêm mũi tiêm
-                            </button>
+                            <div className="text-right">
+                                <p className="text-sm text-gray-500">Tổng tiền</p>
+                                <p className="font-bold text-xl text-green-600">{formatCurrency(phieuData.info.TongTienTiem)}</p>
+                            </div>
                         </div>
 
-                        {/* Danh sách mũi tiêm đã thêm */}
-                        <table className="w-full border-collapse border">
-                            <thead>
-                            <tr className="bg-gray-200">
-                                <th className="border p-2">Vắc xin</th>
-                                <th className="border p-2">Ngày tiêm</th>
-                                <th className="border p-2">Trạng thái</th>
-                                <th className="border p-2">Giá</th>
-                                <th className="border p-2">Thao tác</th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            {phieuData.items.map((item, idx) => (
-                                <tr key={idx} className="text-center">
-                                    <td className="border p-2">{item.TenVacXin}</td>
-                                    <td className="border p-2">{formatDate(item.NgayTiem)}</td>
-                                    <td className="border p-2 text-green-600 font-bold">{item.TrangThaiTiem}</td>
-                                    <td className="border p-2">{formatCurrency(item.GiaBanVacXin)}</td>
-                                    <td className="border p-2">
-                                        <button
-                                            onClick={() => handleDelete(item.MaVacXin)}
-                                            className="bg-red-500 text-white px-2 py-1 rounded text-sm hover:bg-red-600"
-                                        >
-                                            Xóa
-                                        </button>
-                                    </td>
-                                </tr>
-                            ))}
-                            </tbody>
-                        </table>
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            {/* B. Form thêm mũi tiêm (Component con) */}
+                            <div className="lg:col-span-1">
+                                <VaccineEntryForm
+                                    currentPhieuId={searchId}
+                                    onSuccess={() => {
+                                        loadPhieuTiem(); // Reload phiếu
+                                        // Reload kho vắc xin luôn
+                                        searchVaccines(searchVacxinTerm).then(res => setVaccines(res.data || []));
+                                    }}
+                                />
+                            </div>
+
+                            {/* C. Danh sách mũi tiêm đã có */}
+                            <div className="lg:col-span-2 bg-white rounded-lg shadow border overflow-hidden">
+                                <div className="p-3 bg-gray-100 border-b">
+                                    <h4 className="font-bold text-gray-700 text-sm uppercase">Danh sách mũi tiêm</h4>
+                                </div>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-sm text-left">
+                                        <thead className="bg-white text-gray-600 border-b">
+                                        <tr>
+                                            <th className="px-4 py-3">Vắc-xin</th>
+                                            <th className="px-4 py-3">Liều</th>
+                                            <th className="px-4 py-3">Ngày tiêm</th>
+                                            <th className="px-4 py-3">Giá</th>
+                                            <th className="px-4 py-3 text-center">Xóa</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-gray-100">
+                                        {phieuData.items.length === 0 ? (
+                                            <tr>
+                                                <td colSpan="5" className="px-4 py-8 text-center text-gray-400 italic">
+                                                    Chưa có mũi tiêm nào.
+                                                </td>
+                                            </tr>
+                                        ) : (
+                                            phieuData.items.map((item, idx) => (
+                                                <tr key={idx} className="hover:bg-blue-50 transition">
+                                                    <td className="px-4 py-3 font-medium">{item.TenVacXin}</td>
+                                                    <td className="px-4 py-3">{item.LieuLuong}</td>
+                                                    <td className="px-4 py-3">{formatDate(item.NgayTiem)}</td>
+                                                    <td className="px-4 py-3">{formatCurrency(item.GiaBanVacXin)}</td>
+                                                    <td className="px-4 py-3 text-center">
+                                                        <button
+                                                            onClick={() => handleDeleteItem(item.MaVacXin)}
+                                                            className="text-red-500 hover:text-red-700 bg-white border border-red-200 hover:bg-red-50 px-2 py-1 rounded text-xs transition"
+                                                        >
+                                                            ✕
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            ))
+                                        )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 )}
             </div>

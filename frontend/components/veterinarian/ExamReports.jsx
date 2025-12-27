@@ -1,8 +1,8 @@
 "use client";
-import { useState, useEffect } from "react";
-import DataTable from "@/components/common/DataTable"; // Dùng lại DataTable của nhóm
+import { useState, useEffect, useCallback } from "react"; // Thêm useCallback
+import DataTable from "@/components/common/DataTable";
 import { searchExamRecords, updateExamRecord, getExamDetail } from "@/lib/doctorService";
-import { formatDate } from "@/lib/utils"; // Dùng lại hàm format ngày
+import { formatDate } from "@/lib/utils";
 
 export default function ExamReports() {
     const [reports, setReports] = useState([]);
@@ -16,27 +16,39 @@ export default function ExamReports() {
         TrieuChung: "", ChanDoan: "", NgayHenTaiKham: "", GhiChuToaThuoc: ""
     });
 
-    // Load danh sách khi mở trang
-    useEffect(() => {
-        loadData();
-    }, [keyword]); // Reload khi keyword thay đổi
-
-    const loadData = async () => {
+    // 1. Định nghĩa hàm fetch data dùng chung (dùng useCallback để tránh tạo lại hàm liên tục)
+    const fetchData = useCallback(async (currentKeyword = keyword) => {
         setLoading(true);
         try {
-            const res = await searchExamRecords(keyword);
+            console.log("Fetching API with:", currentKeyword);
+            const res = await searchExamRecords(currentKeyword);
             setReports(res.data || []);
         } catch (err) {
-            console.error(err);
+            console.error("API Error:", err);
         } finally {
             setLoading(false);
         }
-    };
+    }, []); // Dependency array rỗng vì keyword được truyền vào tham số
 
-    // Khi click vào 1 dòng -> Mở form sửa
+    // 2. useEffect xử lý Debounce khi nhập liệu
+    useEffect(() => {
+        let isCancelled = false;
+
+        const timerId = setTimeout(() => {
+            if (!isCancelled) {
+                fetchData(keyword);
+            }
+        }, 500);
+
+        return () => {
+            isCancelled = true;
+            clearTimeout(timerId);
+        };
+    }, [keyword, fetchData]);
+
+    // 3. Xử lý click sửa
     const handleEditClick = async (row) => {
         try {
-            // Gọi API lấy chi tiết mới nhất từ DB
             const res = await getExamDetail(row.MaPhieuKham);
             const data = res.data;
 
@@ -44,7 +56,6 @@ export default function ExamReports() {
             setFormData({
                 TrieuChung: data.TrieuChung || "",
                 ChanDoan: data.ChanDoan || "",
-                // Chuyển ngày về định dạng yyyy-MM-dd cho input date
                 NgayHenTaiKham: data.NgayHenTaiKham ? data.NgayHenTaiKham.split('T')[0] : "",
                 GhiChuToaThuoc: data.GhiChuToaThuoc || ""
             });
@@ -54,13 +65,16 @@ export default function ExamReports() {
         }
     };
 
+    // 4. Xử lý Lưu
     const handleSave = async (e) => {
         e.preventDefault();
         try {
             await updateExamRecord(editingId, formData);
             alert("Cập nhật thành công!");
             setShowForm(false);
-            loadData(); // Tải lại danh sách để thấy thay đổi
+
+            // Gọi lại hàm fetchData để làm mới danh sách
+            fetchData(keyword);
         } catch (err) {
             alert("Lỗi: " + err.message);
         }
@@ -90,6 +104,7 @@ export default function ExamReports() {
                 <div className="bg-white p-6 rounded shadow-md border mb-4">
                     <h3 className="text-xl font-bold mb-4 text-green-600">Cập nhật phiếu: {editingId}</h3>
                     <form onSubmit={handleSave} className="grid grid-cols-1 gap-4">
+                        {/* ... (Các input giữ nguyên như cũ) ... */}
                         <div>
                             <label className="block text-sm font-medium">Triệu chứng</label>
                             <textarea
@@ -134,11 +149,11 @@ export default function ExamReports() {
                 </div>
             )}
 
-            {/* Sử dụng lại DataTable của nhóm */}
             <DataTable
                 columns={columns}
                 data={reports}
-                title="Kết quả tìm kiếm"
+                title={loading ? "Đang tải..." : "Kết quả tìm kiếm"}
+                searchable={false} // QUAN TRỌNG: Tắt search mặc định của DataTable
                 onRowClick={handleEditClick}
             />
         </div>
