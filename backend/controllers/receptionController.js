@@ -66,19 +66,13 @@ export const confirmAppointment = async (req, res) => {
 // TT3: Tra cứu khách hàng
 export const searchCustomer = async (req, res) => {
     try {
-        const { search } = req.query;
-
-        if (!search) {
-            return res.status(400).json({
-                success: false,
-                message: "Vui lòng nhập từ khóa tìm kiếm"
-            });
-        }
+        const rawSearch = req.query.search;
+        const searchTerm = (typeof rawSearch === 'string') ? rawSearch : "";
 
         const pool = await poolPromise;
         const result = await pool
             .request()
-            .input("SearchTerm", sql.NVarChar(100), search)
+            .input("SearchTerm", sql.NVarChar(100), searchTerm)
             .execute("sp_Reception_SearchCustomer");
 
         res.json({
@@ -115,11 +109,13 @@ export const getPetsByCustomer = async (req, res) => {
 // TT5: Tra cứu vacxin
 export const searchVaccines = async (req, res) => {
     try {
+        const { id } = req.params; // Lấy mã chi nhánh từ URL
         const { search } = req.query;
 
         const pool = await poolPromise;
         const result = await pool
             .request()
+            .input("MaChiNhanh", sql.Char(10), id.trim())
             .input("SearchTerm", sql.NVarChar(100), search || null)
             .execute("sp_Reception_SearchVaccines");
 
@@ -217,12 +213,14 @@ export const createPurchaseReceipt = async (req, res) => {
 // BH2: Xem chi tiết sản phẩm
 export const getProductDetails = async (req, res) => {
     try {
-        const { id, search } = req.query;
+        const { id } = req.params;
+        const { search } = req.query;
+
 
         const pool = await poolPromise;
         const result = await pool
             .request()
-            .input("MaSanPham", sql.Char(10), id || null)
+            .input("MaChiNhanh", sql.Char(10), id.trim())
             .input("SearchTerm", sql.NVarChar(100), search || null)
             .execute("sp_Stock_GetProductDetails");
 

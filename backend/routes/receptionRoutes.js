@@ -31,7 +31,7 @@ router.get('/customers/search', searchCustomer);
 router.get('/customers/:customerId/pets', getPetsByCustomer);
 
 // TT5: Tra cứu vacxin
-router.get('/vaccines', searchVaccines);
+router.get('/:id/vaccines', searchVaccines);
 
 // TT6: Danh sách gói tiêm
 router.get('/vaccine-packages', getVaccinePackages);
@@ -40,5 +40,7 @@ router.get('/vaccine-packages', getVaccinePackages);
 router.post('/appointments/:appointmentId/create-ticket', createTicketFromAppointment);
 
 router.post('/purchase-receipts', createPurchaseReceipt);
+
+router.get("/:id/products", getProductDetails);
 
 export default router;
