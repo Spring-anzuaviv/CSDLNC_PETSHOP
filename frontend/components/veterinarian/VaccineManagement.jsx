@@ -1,265 +1,168 @@
-"use client"
-import { useState, useEffect } from "react"
-import DataTable from "@/components/common/DataTable"
-import { mockVaccines, mockVaccinationReports, mockChiTietPhieuTiem, mockPets } from "@/lib/mockData"
-import { formatCurrency } from "@/lib/utils"
+"use client";
+import { useState, useEffect } from "react";
+import DataTable from "@/components/common/DataTable";
+import { searchVaccines, getVaccinationRecord, addVaccineItem, deleteVaccineItem } from "@/lib/doctorService";
+import { formatCurrency, formatDate } from "@/lib/utils";
 
 export default function VaccineManagement() {
-  const [vaccinationRecords, setVaccinationRecords] = useState(mockVaccinationReports)
-  const [editingDetails, setEditingDetails] = useState({})
-  const [expandedRecord, setExpandedRecord] = useState(null)
-  const [notes, setNotes] = useState({})
+    const [vaccines, setVaccines] = useState([]);
+    const [search, setSearch] = useState("");
 
-  const getAllVaccinationDetails = () => {
-    const allDetails = {}
-    vaccinationRecords.forEach((record) => {
-      const details = mockChiTietPhieuTiem.filter((d) => d.ID_PhieuTiemPhong === record.ID_PhieuTiemPhong)
-      allDetails[record.ID_PhieuTiemPhong] = details.length > 0 ? details : []
-    })
-    return allDetails
-  }
+    // State cho phiếu tiêm đang mở
+    const [currentPhieuId, setCurrentPhieuId] = useState(""); // Mã phiếu nhập tay để test
+    const [phieuData, setPhieuData] = useState(null); // Dữ liệu phiếu lấy từ API
 
-  const vaccinationDetails = getAllVaccinationDetails()
+    // Form thêm mũi tiêm
+    const [selectedVacxin, setSelectedVacxin] = useState("");
+    const [lieuLuong, setLieuLuong] = useState("1ml");
+    const [ngayTiem, setNgayTiem] = useState(new Date().toISOString().split("T")[0]);
 
-  const handleUpdateDetail = (recordId, index, field, value) => {
-    setEditingDetails({
-      ...editingDetails,
-      [recordId]: {
-        ...(editingDetails[recordId] || vaccinationDetails[recordId] || []),
-        [index]: {
-          ...(editingDetails[recordId]?.[index] || vaccinationDetails[recordId]?.[index]),
-          [field]: value,
-        },
-      },
-    })
-  }
+    // 1. Tìm kiếm Vắc-xin có sẵn
+    useEffect(() => {
+        searchVaccines(search).then(res => setVaccines(res.data));
+    }, [search]);
 
-  const handleAddVaccineDetail = (recordId) => {
-    const currentDetails = editingDetails[recordId] || vaccinationDetails[recordId] || []
-    setEditingDetails({
-      ...editingDetails,
-      [recordId]: [
-        ...currentDetails,
-        {
-          ID_PhieuTiemPhong: recordId,
-          ID_VacXin: null,
-          LieuLuong: "1ml",
-          NgayTiem: new Date().toISOString().split("T")[0],
-          TrangThaiTiem: "Chưa tiêm",
-        },
-      ],
-    })
-  }
+    // 2. Load chi tiết phiếu tiêm
+    const loadPhieuTiem = async () => {
+        if (!currentPhieuId) return;
+        try {
+            const res = await getVaccinationRecord(currentPhieuId);
+            setPhieuData(res); // res gồm { info: {}, items: [] }
+        } catch (err) {
+            alert("Không tìm thấy phiếu tiêm: " + currentPhieuId);
+            setPhieuData(null);
+        }
+    };
 
-  const handleRemoveVaccineDetail = (recordId, index) => {
-    const currentDetails = editingDetails[recordId] || vaccinationDetails[recordId] || []
-    setEditingDetails({
-      ...editingDetails,
-      [recordId]: currentDetails.filter((_, i) => i !== index),
-    })
-  }
+    // 3. Thêm mũi tiêm
+    const handleAdd = async () => {
+        if (!selectedVacxin) return alert("Vui lòng chọn vắc-xin");
+        try {
+            await addVaccineItem({
+                maPhieuTiemPhong: currentPhieuId,
+                maVacXin: selectedVacxin,
+                lieuLuong: parseFloat(lieuLuong) || 1.0,
+                ngayTiem: ngayTiem
+            });
+            alert("Thêm thành công!");
+            loadPhieuTiem(); // Reload lại danh sách mũi tiêm
+        } catch (err) {
+            alert("Lỗi: " + err.message);
+        }
+    };
 
-  const handleSaveVaccinationRecord = (recordId) => {
-    const updatedDetails = editingDetails[recordId] || vaccinationDetails[recordId] || []
-    console.log("[Veterinarian] Updating vaccination record:", {
-      ID_PhieuTiemPhong: recordId,
-      schema: "CHITIETPHIEUTIEM(ID_PhieuTiemPhong, ID_VacXin, LieuLuong, NgayTiem, TrangThaiTiem)",
-      details: updatedDetails,
-      notes: notes[recordId] || "",
-    })
+    // 4. Xóa mũi tiêm
+    const handleDelete = async (maVacXin) => {
+        if (!confirm("Bạn chắc chắn muốn xóa?")) return;
+        try {
+            await deleteVaccineItem(currentPhieuId, maVacXin);
+            loadPhieuTiem();
+        } catch (err) {
+            alert("Lỗi xóa: " + err.message);
+        }
+    };
 
-    const newEditingDetails = { ...editingDetails }
-    delete newEditingDetails[recordId]
-    setEditingDetails(newEditingDetails)
-    setExpandedRecord(null)
-    alert("Cập nhật phiếu tiêm phòng thành công!")
-  }
+    return (
+        <div className="space-y-8">
+            {/* KHU VỰC 1: TRA CỨU VẮC XIN */}
+            <div className="bg-white p-4 rounded shadow">
+                <h2 className="text-xl font-bold mb-4">Kho Vắc-xin</h2>
+                <input
+                    className="border p-2 w-full mb-4 rounded"
+                    placeholder="Tìm tên vắc xin..."
+                    onChange={(e) => setSearch(e.target.value)}
+                />
+                <DataTable
+                    columns={[
+                        { key: "TenVacXin", label: "Tên vắc xin" },
+                        { key: "TongTonKho", label: "Tồn kho" },
+                        { key: "GiaBanVacXin", label: "Giá", render: (v) => formatCurrency(v) },
+                    ]}
+                    data={vaccines}
+                    title="Danh sách vắc xin có sẵn"
+                />
+            </div>
 
-  const reportColumns = [
-    { key: "ID_PhieuTiemPhong", label: "Mã phiếu tiêm" },
-    { key: "DanDo", label: "Dẫn dắt tiêm" },
-    { key: "ID_ThuCung", label: "ID Thú cưng" },
-  ]
+            {/* KHU VỰC 2: XỬ LÝ PHIẾU TIÊM */}
+            <div className="bg-white p-4 rounded shadow border-t-4 border-blue-500">
+                <h2 className="text-xl font-bold mb-4 text-blue-700">Xử lý Phiếu Tiêm Phòng</h2>
 
-  const getRecordDetails = (recordId) => {
-    return editingDetails[recordId] || vaccinationDetails[recordId] || []
-  }
+                {/* Nhập mã phiếu để làm việc */}
+                <div className="flex gap-2 mb-6">
+                    <input
+                        className="border p-2 rounded flex-1"
+                        placeholder="Nhập mã phiếu (VD: PT001)..."
+                        value={currentPhieuId}
+                        onChange={(e) => setCurrentPhieuId(e.target.value)}
+                    />
+                    <button onClick={loadPhieuTiem} className="bg-blue-600 text-white px-4 py-2 rounded">Mở phiếu</button>
+                </div>
 
-  useEffect(() => {
-    const allDetails = getAllVaccinationDetails()
-    setEditingDetails(allDetails)
-  }, [])
+                {phieuData && (
+                    <div className="space-y-4">
+                        {/* Thông tin chung */}
+                        <div className="bg-gray-100 p-4 rounded">
+                            <p><strong>Thú cưng:</strong> {phieuData.info.TenThuCung} ({phieuData.info.Loai} - {phieuData.info.Giong})</p>
+                            <p><strong>Khách hàng:</strong> {phieuData.info.HoTenKhachHang}</p>
+                            <p><strong>Tổng tiền:</strong> {formatCurrency(phieuData.info.TongTienTiem)}</p>
+                        </div>
 
-  return (
-    <div className="space-y-8">
-      <div>
-        <h2 className="text-2xl font-bold text-foreground mb-6">Danh sách vắc xin</h2>
-        <DataTable
-          columns={[
-            { key: "TenVacXin", label: "Tên vắc xin" },
-            { key: "NgaySanXuat", label: "Ngày sản xuất" },
-            { key: "GiaBanVacXin", label: "Giá", render: (v) => formatCurrency(v) },
-          ]}
-          data={mockVaccines}
-          title="Vắc xin có sẵn"
-          searchable
-          paginated
-        />
-      </div>
-
-      <div>
-        <h2 className="text-2xl font-bold text-foreground mb-6">Phiếu tiêm phòng</h2>
-
-        <div className="space-y-4">
-          {vaccinationRecords.map((record) => {
-            const pet = mockPets.find((p) => p.ID_ThuCung === record.ID_ThuCung)
-            const details = getRecordDetails(record.ID_PhieuTiemPhong)
-            const isEditing = expandedRecord === record.ID_PhieuTiemPhong
-
-            return (
-              <div key={record.ID_PhieuTiemPhong} className="bg-card border border-border rounded-lg shadow-md">
-                <button
-                  onClick={() => setExpandedRecord(isEditing ? null : record.ID_PhieuTiemPhong)}
-                  className="w-full p-4 text-left flex justify-between items-center hover:bg-muted transition"
-                >
-                  <div>
-                    <p className="font-semibold text-foreground">Mã phiếu: {record.ID_PhieuTiemPhong}</p>
-                    <p className="text-sm text-muted-foreground">
-                      Thú cưng: {pet?.TenThuCung} | Dẫn dắt: {record.DanDo}
-                    </p>
-                  </div>
-                  <span className="text-primary font-semibold">{details.length} vắc xin</span>
-                </button>
-
-                {isEditing && (
-                  <div className="p-4 border-t border-border space-y-4">
-                    {/* Vaccination details table */}
-                    <div className="overflow-x-auto border border-border rounded-lg">
-                      <table className="w-full">
-                        <thead className="bg-muted border-b border-border">
-                          <tr>
-                            <th className="px-4 py-3 text-left text-sm font-semibold">Vắc xin</th>
-                            <th className="px-4 py-3 text-left text-sm font-semibold">Liều lượng</th>
-                            <th className="px-4 py-3 text-left text-sm font-semibold">Ngày tiêm</th>
-                            <th className="px-4 py-3 text-left text-sm font-semibold">Trạng thái</th>
-                            <th className="px-4 py-3 text-left text-sm font-semibold">Thao tác</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {details.map((detail, idx) => (
-                            <tr key={idx} className="border-b border-border hover:bg-muted transition">
-                              <td className="px-4 py-3">
+                        {/* Form thêm mũi tiêm */}
+                        <div className="grid grid-cols-4 gap-2 items-end border p-4 rounded bg-blue-50">
+                            <div className="col-span-2">
+                                <label className="text-sm font-bold">Chọn vắc-xin</label>
                                 <select
-                                  value={detail.ID_VacXin || ""}
-                                  onChange={(e) =>
-                                    handleUpdateDetail(
-                                      record.ID_PhieuTiemPhong,
-                                      idx,
-                                      "ID_VacXin",
-                                      Number.parseInt(e.target.value),
-                                    )
-                                  }
-                                  className="w-full px-2 py-1 border border-border rounded bg-card text-foreground text-sm"
+                                    className="w-full border p-2 rounded"
+                                    onChange={(e) => setSelectedVacxin(e.target.value)}
                                 >
-                                  <option value="">Chọn vắc xin</option>
-                                  {mockVaccines.map((v) => (
-                                    <option key={v.ID_VacXin} value={v.ID_VacXin}>
-                                      {v.TenVacXin}
-                                    </option>
-                                  ))}
+                                    <option value="">-- Chọn thuốc --</option>
+                                    {vaccines.map(v => (
+                                        <option key={v.MaVacXin} value={v.MaVacXin}>{v.TenVacXin} (Giá: {formatCurrency(v.GiaBanVacXin)})</option>
+                                    ))}
                                 </select>
-                              </td>
-                              <td className="px-4 py-3">
-                                <input
-                                  type="text"
-                                  value={detail.LieuLuong}
-                                  onChange={(e) =>
-                                    handleUpdateDetail(record.ID_PhieuTiemPhong, idx, "LieuLuong", e.target.value)
-                                  }
-                                  className="w-full px-2 py-1 border border-border rounded bg-card text-foreground text-sm"
-                                  placeholder="1ml"
-                                />
-                              </td>
-                              <td className="px-4 py-3">
-                                <input
-                                  type="date"
-                                  value={detail.NgayTiem || ""}
-                                  onChange={(e) =>
-                                    handleUpdateDetail(record.ID_PhieuTiemPhong, idx, "NgayTiem", e.target.value)
-                                  }
-                                  className="w-full px-2 py-1 border border-border rounded bg-card text-foreground text-sm"
-                                />
-                              </td>
-                              <td className="px-4 py-3">
-                                <select
-                                  value={detail.TrangThaiTiem}
-                                  onChange={(e) =>
-                                    handleUpdateDetail(record.ID_PhieuTiemPhong, idx, "TrangThaiTiem", e.target.value)
-                                  }
-                                  className="w-full px-2 py-1 border border-border rounded bg-card text-foreground text-sm"
-                                >
-                                  <option>Đã tiêm</option>
-                                  <option>Chưa tiêm</option>
-                                  <option>Hoãn lại</option>
-                                </select>
-                              </td>
-                              <td className="px-4 py-3">
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemoveVaccineDetail(record.ID_PhieuTiemPhong, idx)}
-                                  className="px-3 py-1 bg-destructive text-white rounded text-sm hover:opacity-80 transition"
-                                >
-                                  Xóa
-                                </button>
-                              </td>
+                            </div>
+                            <div>
+                                <label className="text-sm font-bold">Ngày tiêm</label>
+                                <input type="date" className="w-full border p-2 rounded" value={ngayTiem} onChange={e => setNgayTiem(e.target.value)} />
+                            </div>
+                            <button onClick={handleAdd} className="bg-green-600 text-white p-2 rounded font-bold h-10">
+                                + Thêm mũi tiêm
+                            </button>
+                        </div>
+
+                        {/* Danh sách mũi tiêm đã thêm */}
+                        <table className="w-full border-collapse border">
+                            <thead>
+                            <tr className="bg-gray-200">
+                                <th className="border p-2">Vắc xin</th>
+                                <th className="border p-2">Ngày tiêm</th>
+                                <th className="border p-2">Trạng thái</th>
+                                <th className="border p-2">Giá</th>
+                                <th className="border p-2">Thao tác</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                            </thead>
+                            <tbody>
+                            {phieuData.items.map((item, idx) => (
+                                <tr key={idx} className="text-center">
+                                    <td className="border p-2">{item.TenVacXin}</td>
+                                    <td className="border p-2">{formatDate(item.NgayTiem)}</td>
+                                    <td className="border p-2 text-green-600 font-bold">{item.TrangThaiTiem}</td>
+                                    <td className="border p-2">{formatCurrency(item.GiaBanVacXin)}</td>
+                                    <td className="border p-2">
+                                        <button
+                                            onClick={() => handleDelete(item.MaVacXin)}
+                                            className="bg-red-500 text-white px-2 py-1 rounded text-sm hover:bg-red-600"
+                                        >
+                                            Xóa
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
+                            </tbody>
+                        </table>
                     </div>
-
-                    {/* Add vaccine button */}
-                    <button
-                      type="button"
-                      onClick={() => handleAddVaccineDetail(record.ID_PhieuTiemPhong)}
-                      className="w-full py-2 border border-primary text-primary rounded-lg hover:bg-primary hover:bg-opacity-10 transition font-medium"
-                    >
-                      + Thêm vắc xin
-                    </button>
-
-                    <div className="space-y-2">
-                      <label className="block text-sm font-medium text-foreground">Dặn dò thêm:</label>
-                      <textarea
-                        value={notes[record.ID_PhieuTiemPhong] || ""}
-                        onChange={(e) => setNotes({ ...notes, [record.ID_PhieuTiemPhong]: e.target.value })}
-                        className="w-full px-3 py-2 border border-border rounded bg-card text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                        placeholder="Nhập dặn dò cho chủ nhân thú cưng..."
-                        rows="3"
-                      />
-                    </div>
-
-                    {/* Action buttons */}
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => handleSaveVaccinationRecord(record.ID_PhieuTiemPhong)}
-                        className="flex-1 py-2 bg-success text-white rounded-lg hover:bg-green-600 transition font-medium"
-                      >
-                        Lưu phiếu tiêm
-                      </button>
-                      <button
-                        onClick={() => setExpandedRecord(null)}
-                        className="flex-1 py-2 bg-muted text-foreground rounded-lg hover:opacity-80 transition font-medium"
-                      >
-                        Hủy
-                      </button>
-                    </div>
-                  </div>
                 )}
-              </div>
-            )
-          })}
+            </div>
         </div>
-      </div>
-    </div>
-  )
+    );
 }

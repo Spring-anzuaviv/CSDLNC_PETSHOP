@@ -1,76 +1,114 @@
-"use client"
-import { useState } from "react"
-import DataTable from "@/components/common/DataTable"
-import { mockPets, mockExamReports } from "@/lib/mockData"
+"use client";
+import { useState, useEffect } from "react";
+import DataTable from "@/components/common/DataTable";
+import { searchPets, getPetHistory } from "@/lib/doctorService";
+import { formatDate } from "@/lib/utils";
 
 export default function PetMedicalHistory() {
-  const [selectedPet, setSelectedPet] = useState(null)
+    const [pets, setPets] = useState([]);
+    const [search, setSearch] = useState("");
+    const [selectedPet, setSelectedPet] = useState(null);
+    const [history, setHistory] = useState([]);
+    const [loading, setLoading] = useState(false);
 
-  const petColumns = [
-    { key: "TenThuCung", label: "Tên thú cưng" },
-    { key: "Loai", label: "Loại" },
-    { key: "Giong", label: "Giống" },
-    { key: "TinhTrangSucKhoe", label: "Tình trạng" },
-  ]
+    // 1. Tìm kiếm thú cưng
+    useEffect(() => {
+        const fetchPets = async () => {
+            try {
+                const res = await searchPets(search);
+                setPets(res.data || []);
+            } catch (err) {
+                console.error(err);
+            }
+        };
+        // Debounce nhẹ (chờ người dùng gõ xong mới tìm)
+        const timeoutId = setTimeout(fetchPets, 500);
+        return () => clearTimeout(timeoutId);
+    }, [search]);
 
-  const historyColumns = [
-    { key: "ID_PhieuKham", label: "Mã phiếu" },
-    { key: "TrieuChung", label: "Triệu chứng" },
-    { key: "ChanDoan", label: "Chẩn đoán" },
-    { key: "NgayKham", label: "Ngày khám" },
-  ]
+    // 2. Khi chọn 1 thú cưng -> Lấy lịch sử
+    const handleSelectPet = async (pet) => {
+        setSelectedPet(pet);
+        setLoading(true);
+        try {
+            const res = await getPetHistory(pet.MaThuCung);
+            setHistory(res.data || []);
+        } catch (err) {
+            alert("Lỗi tải lịch sử: " + err.message);
+        } finally {
+            setLoading(false);
+        }
+    };
 
-  const selectedPetHistory = selectedPet ? mockExamReports.filter((r) => r.ID_ThuCung === selectedPet.ID_ThuCung) : []
+    const petColumns = [
+        { key: "TenThuCung", label: "Tên thú cưng" },
+        { key: "Loai", label: "Loài" },
+        { key: "Giong", label: "Giống" },
+        { key: "HoTenKhachHang", label: "Chủ nuôi" },
+        { key: "SoDienThoai", label: "SĐT" },
+    ];
 
-  return (
-    <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-foreground">Hồ sơ bệnh án thú cưng</h2>
+    const historyColumns = [
+        { key: "NgayKham", label: "Ngày khám", render: (d) => formatDate(d) },
+        { key: "ChanDoan", label: "Chẩn đoán" },
+        { key: "TrieuChung", label: "Triệu chứng" },
+        { key: "NgayHenTaiKham", label: "Tái khám", render: (d) => d ? formatDate(d) : "-" },
+        { key: "TrangThaiPhieu", label: "Trạng thái" },
+    ];
 
-      <DataTable
-        columns={petColumns}
-        data={mockPets}
-        title="Danh sách thú cưng"
-        searchable
-        paginated
-        onRowClick={(pet) => setSelectedPet(pet)}
-      />
-
-      {selectedPet && (
+    return (
         <div className="space-y-6">
-          <div className="bg-card rounded-lg shadow-md p-6 border border-border">
-            <h3 className="text-xl font-semibold text-foreground mb-4">Hồ sơ: {selectedPet.TenThuCung}</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <p className="text-sm text-muted-foreground">Loại</p>
-                <p className="text-lg font-semibold">{selectedPet.Loai}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Giống</p>
-                <p className="text-lg font-semibold">{selectedPet.Giong}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Tình trạng sức khỏe</p>
-                <p className="text-lg font-semibold">{selectedPet.TinhTrangSucKhoe}</p>
-              </div>
+            <h2 className="text-2xl font-bold text-foreground">Hồ sơ bệnh án thú cưng</h2>
+
+            {/* Ô tìm kiếm */}
+            <div className="bg-white p-4 rounded shadow">
+                <input
+                    type="text"
+                    placeholder="Tìm tên thú cưng, tên chủ..."
+                    className="w-full border p-2 rounded"
+                    onChange={(e) => setSearch(e.target.value)}
+                />
             </div>
-          </div>
 
-          <DataTable
-            columns={historyColumns}
-            data={selectedPetHistory}
-            title="Lịch sử khám bệnh"
-            searchable
-            paginated
-          />
+            {/* Bảng danh sách thú cưng */}
+            <DataTable
+                columns={petColumns}
+                data={pets}
+                title="Kết quả tìm kiếm"
+                paginated
+                onRowClick={handleSelectPet}
+            />
 
-          <button
-            onClick={() => setSelectedPet(null)}
-            className="px-4 py-2 bg-muted text-foreground rounded-lg hover:opacity-80 transition"
-          >
-            Đóng
-          </button>
+            {/* Chi tiết lịch sử (Hiện ra khi chọn thú cưng) */}
+            {selectedPet && (
+                <div className="bg-blue-50 p-6 rounded-lg border border-blue-200 mt-6 shadow-lg animate-in slide-in-from-bottom-5">
+                    <div className="flex justify-between items-start mb-4">
+                        <div>
+                            <h3 className="text-xl font-bold text-blue-800">
+                                Hồ sơ: {selectedPet.TenThuCung} <span className="text-sm font-normal text-gray-600">({selectedPet.Loai} - {selectedPet.Giong})</span>
+                            </h3>
+                            <p className="text-gray-600">Tình trạng hiện tại: <strong>{selectedPet.TinhTrangSucKhoe}</strong></p>
+                        </div>
+                        <button
+                            onClick={() => setSelectedPet(null)}
+                            className="text-gray-500 hover:text-red-500"
+                        >
+                            Đóng X
+                        </button>
+                    </div>
+
+                    {loading ? (
+                        <p>Đang tải lịch sử...</p>
+                    ) : (
+                        <DataTable
+                            columns={historyColumns}
+                            data={history}
+                            title={`Lịch sử khám bệnh (${history.length} lần)`}
+                            paginated={false} // Lịch sử thường không quá dài, hiện hết
+                        />
+                    )}
+                </div>
+            )}
         </div>
-      )}
-    </div>
-  )
+    );
 }
