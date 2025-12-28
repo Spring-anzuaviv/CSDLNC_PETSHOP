@@ -16,7 +16,7 @@ export default function DirectorDashboard({ user, onLogout }) {
   const tabs = [
     { id: "stats", label: "Thống kê hệ thống", icon: "📈" },
     { id: "revenue", label: "Doanh thu", icon: "💰" },
-    { id: "pricing", label: "Quản lý giá", icon: "💵" },
+    // { id: "pricing", label: "Quản lý giá", icon: "💵" },
     { id: "staffTransfer", label: "Điều động nhân viên", icon: "🔄" },
     { id: "analytics", label: "Phân tích", icon: "📊" },
     { id: "membershipTier", label: "Hạng hội viên", icon: "🏆" },
@@ -29,8 +29,8 @@ export default function DirectorDashboard({ user, onLogout }) {
         return <SystemStats />
       case "revenue":
         return <RevenueByPeriod />
-      case "pricing":
-        return <PricingManagement />
+      // case "pricing":
+      //   return <PricingManagement />
       case "staffTransfer":
         return <StaffTransferManagement />
       case "analytics":

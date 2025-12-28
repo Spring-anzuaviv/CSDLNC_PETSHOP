@@ -1,4 +1,5 @@
 use PetShop
+go
 CREATE OR ALTER PROCEDURE SP_ThongKeTungChiNhanh
 AS
 BEGIN
@@ -122,36 +123,37 @@ BEGIN
 
     IF @LoaiThoiGian = N'thang'
     BEGIN
-        SELECT MONTH(P.NgayLap) AS Thang, SUM(H.ThanhTien) AS DoanhThu
+        SELECT MONTH(P.NgayLap) AS Thang, SUM(P.TongTienDichVu) AS DoanhThu
         FROM PHIEU P
-        JOIN HOADON H ON H.MaHoaDon = P.MaHoaDon
         WHERE YEAR(P.NgayLap) = @Nam
           AND (@MaChiNhanh IS NULL OR P.MaChiNhanh = @MaChiNhanh)
+		  AND P.TrangThaiPhieu = N'Đã thanh toán'
         GROUP BY MONTH(P.NgayLap)
         ORDER BY Thang;
     END
     ELSE IF @LoaiThoiGian = N'tuan'
     BEGIN
-        SELECT DATEPART(WEEK, P.NgayLap) AS Tuan, SUM(H.ThanhTien) AS DoanhThu
+        SELECT DATEPART(WEEK, P.NgayLap) AS Tuan, SUM(P.TongTienDichVu) AS DoanhThu
         FROM PHIEU P
-        JOIN HOADON H ON H.MaHoaDon = P.MaHoaDon
         WHERE YEAR(P.NgayLap) = @Nam
           AND (@MaChiNhanh IS NULL OR P.MaChiNhanh = @MaChiNhanh)
+		  AND P.TrangThaiPhieu = N'Đã thanh toán'
         GROUP BY DATEPART(WEEK, P.NgayLap)
         ORDER BY Tuan;
     END
     ELSE IF @LoaiThoiGian = N'quy'
     BEGIN
-        SELECT DATEPART(QUARTER, P.NgayLap) AS Quy, SUM(H.ThanhTien) AS DoanhThu
+        SELECT DATEPART(QUARTER, P.NgayLap) AS Quy, SUM(P.TongTienDichVu) AS DoanhThu
         FROM PHIEU P
-        JOIN HOADON H ON H.MaHoaDon = P.MaHoaDon
         WHERE YEAR(P.NgayLap) = @Nam
           AND (@MaChiNhanh IS NULL OR P.MaChiNhanh = @MaChiNhanh)
+		  AND P.TrangThaiPhieu = N'Đã thanh toán'
         GROUP BY DATEPART(QUARTER, P.NgayLap)
         ORDER BY Quy;
     END
 END;
 GO
+
 go
 CREATE OR ALTER PROCEDURE SP_DieuChinhGiaSanPham
     @MaSanPham CHAR(10),
@@ -177,8 +179,7 @@ BEGIN
     VALUES(@MaSanPham, @Now, NULL, @GiaMoi);
 END
 GO
-exec SP_DieuChinhGiaSanPham 'SP001', 1000
-select * from SANPHAM
+go
 CREATE OR ALTER PROCEDURE SP_DieuChinhGiaThuoc
     @MaThuoc CHAR(10),
     @GiaMoi DECIMAL(18,2)
@@ -261,7 +262,7 @@ BEGIN
 
     SELECT FORMAT(NgayLap,'yyyy-MM') AS Thang, SUM(ThanhTien) AS DoanhThu
     FROM HOADON
-    WHERE NgayLap >= DATEADD(MONTH, -6, GETDATE())
+    WHERE NgayLap >= DATEADD(MONTH, -5, GETDATE())
     GROUP BY FORMAT(NgayLap,'yyyy-MM')
     ORDER BY Thang;
 END
@@ -318,7 +319,7 @@ BEGIN
 	ORDER BY nv.MaNhanVien
 END
 
-
+go
 CREATE OR ALTER PROCEDURE SP_CapNhatHangHoiVien
 AS
 BEGIN

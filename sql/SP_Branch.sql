@@ -1,4 +1,5 @@
-USE PetShop;
+
+USE PetShop
 GO
 
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeTongQuanChiNhanh
@@ -49,9 +50,7 @@ BEGIN
     SET NOCOUNT ON;
 
     SELECT TC.Loai,
-           COUNT(*) AS SoLuong,
-           COUNT(DISTINCT TC.MaKhachHang) AS SoKhachHang,
-           AVG(DATEDIFF(YEAR, TC.NgaySinh, GETDATE())) AS TuoiTrungBinh
+           COUNT(*) AS SoLuong
     FROM THUCUNG TC
     JOIN LICHHEN LH ON TC.MaThuCung = LH.MaThuCung
     WHERE (@MaChiNhanh IS NULL OR LH.MaChiNhanh = @MaChiNhanh)
@@ -67,10 +66,7 @@ BEGIN
     SET NOCOUNT ON;
 
     SELECT THV.Cap,
-           COUNT(DISTINCT THV.MaKhachHang) AS SoLuong,
-           AVG(THV.DiemLoyalty) AS DiemTrungBinh,
-           AVG(THV.ChiTieuTrenNam) AS ChiTieuTrungBinh,
-           SUM(THV.ChiTieuTrenNam) AS TongChiTieu
+           COUNT(DISTINCT THV.MaKhachHang) AS SoLuong
     FROM THEHOIVIEN THV
     JOIN KHACHHANG KH ON THV.MaKhachHang = KH.MaKhachHang
     JOIN PHIEU P ON KH.MaKhachHang = P.MaKhachHang
@@ -87,7 +83,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT TH.*,        -- tất cả cột từ bảng THUOC
+    SELECT TH.TenThuoc, TH.ThanhPhan, TH.ChiDinh, TH.GiaThuoc    ,   
            THC.SoLuong AS TonKho
     FROM THUOC TH
     JOIN THUOC_CHINHANH THC ON TH.MaThuoc = THC.MaThuoc
@@ -95,13 +91,14 @@ BEGIN
     ORDER BY THC.SoLuong ASC;
 END;
 GO
+
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeSanPham
     @MaChiNhanh CHAR(10)
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT SP.*,        -- tất cả cột từ bảng SANPHAM
+    SELECT SP.TenHang, SP.PhanLoaiHang, SP.GiaBan,       
            SPC.SoLuong AS TonKho
     FROM SANPHAM SP
     JOIN SANPHAM_CHINHANH SPC ON SP.MaSanPham = SPC.MaSanPham
@@ -117,7 +114,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT VX.*,        -- tất cả cột từ bảng VACXIN
+    SELECT VX.TenVacXin, VX.GiaBanVacXin,        
            VXC.SoLuongTon AS TonKho
     FROM VACXIN VX
     JOIN VACXIN_CHINHANH VXC ON VX.MaVacXin = VXC.MaVacXin
@@ -306,17 +303,13 @@ BEGIN
     SELECT 
         YEAR(p.NgayLap) AS Nam,
         MONTH(p.NgayLap) AS Thang,
-        COUNT(DISTINCT p.MaPhieu) AS SoPhieu,
-        COUNT(DISTINCT p.MaKhachHang) AS SoKhachHang,
-        SUM(p.TongTienDichVu) AS TongDoanhThu,
-        AVG(p.TongTienDichVu) AS TrungBinhPhieu
+        SUM(p.TongTienDichVu) AS TongDoanhThu
     FROM PHIEU p
     WHERE p.NgayLap >= DATEADD(MONTH, -5, GETDATE()) AND (@MaChiNhanh IS NULL OR p.MaChiNhanh = @MaChiNhanh)
     GROUP BY YEAR(p.NgayLap), MONTH(p.NgayLap)
     ORDER BY Nam DESC, Thang DESC
 END
 GO
-exec SP_CN_ThongKeDoanhThu6ThangGanNhat null
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeDoanhThuThang
     @Thang INT,
     @Nam INT,
