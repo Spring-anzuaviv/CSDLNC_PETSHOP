@@ -5,10 +5,13 @@ import { formatDateTime } from "@/lib/utils"
 
 export default function AppointmentManagement() {
   const [appointments, setAppointments] = useState([])
+  const [loading, setLoading] = useState(true)
   const [filterDate, setFilterDate] = useState("")
   const [showCancelModal, setShowCancelModal] = useState(false)
   const [selectedAppointment, setSelectedAppointment] = useState(null)
   const [cancelReason, setCancelReason] = useState("")
+  const API_BASE_URL = "http://localhost:5000/api";
+
 
   // 1. Hàm lấy danh sách lịch hẹn từ API
   const fetchAppointments = useCallback(async () => {
