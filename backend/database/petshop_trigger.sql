@@ -1676,12 +1676,16 @@ BEGIN
         FROM inserted p
         JOIN LICHHEN lh ON lh.MaLichHen = p.MaLichHen
         WHERE p.MaLichHen IS NOT NULL
-          AND CAST(lh.NgayGioHen AS DATE) < p.NgayLap
+          AND CAST(lh.NgayGioHen AS DATE) > p.NgayLap
           -- nghĩa là: lịch hẹn xảy ra trước ngày lập phiếu -> sai
     )
     BEGIN
+
+
+
+
         ROLLBACK TRANSACTION;
-        THROW 60601, N'Lỗi: Ngày/giờ hẹn phải sau hoặc bằng ngày lập phiếu dịch vụ của lịch hẹn đó.', 1;
+        THROW 60601, N'Lỗi: Ngày/giờ hẹn phải trước hoặc bằng ngày lập phiếu dịch vụ của lịch hẹn đó.', 1;
     END
 END;
 GO
