@@ -3,7 +3,7 @@ import {getAllBranches, getTopCustomers, getBranchStats, getBranchMembershipStat
     , getBranchEmployeesList, getBranchRevenue6Months, getBranchRevenueByService, addEmployeeToBranch, getBranchRevenueSummary,
     getEmployeeStats, findEmployees, findMedicines, findProducts, findVaccines,
     getBranchDoctorRevenueStats, getBranchProductRevenueStats, getBranchVaccinatedPets,
-    getBranchInventoryStats
+    getBranchInventoryStats, createPrescription, searchVaccinationRecords
  } from '../controllers/branchControllers.js';
 
 const router = express.Router();
@@ -25,7 +25,9 @@ router.get('/:branchId/doctor-revenue-stats', getBranchDoctorRevenueStats);
 router.get('/:branchId/product-revenue-stats', getBranchProductRevenueStats);
 router.get('/:branchId/vaccinated-pets', getBranchVaccinatedPets);
 router.get('/:branchId/inventory-stats', getBranchInventoryStats);
+router.get('/:branchId/vaccination-records/search', searchVaccinationRecords);
 
+router.post('/:branchId/prescription', createPrescription);
 router.post('/:branchId/employees', addEmployeeToBranch);
 router.post("/update-tiers", updateMembershipTiers);
 router.post('/gift-vouchers', giftVounchers);

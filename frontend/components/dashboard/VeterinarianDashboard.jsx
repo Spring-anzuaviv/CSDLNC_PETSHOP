@@ -18,9 +18,9 @@ export default function VeterinarianDashboard({ user, onLogout }) {
   const renderContent = () => {
     switch (activeTab) {
       case "exams":
-        return <ExamReports />
+        return <ExamReports branchId={user.MaChiNhanh}/>
       case "vaccines":
-        return <VaccineManagement />
+        return <VaccineManagement branchId={user.MaChiNhanh}/>
       case "history":
         return <PetMedicalHistory />
       default:

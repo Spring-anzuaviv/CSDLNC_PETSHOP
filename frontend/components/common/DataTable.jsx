@@ -6,7 +6,7 @@ export default function DataTable({
   columns,
   data = [],
   title,
-  searchable = true,
+  searchable = false,
   paginated = true,
   pageSize = 10,
   onRowClick = null,
