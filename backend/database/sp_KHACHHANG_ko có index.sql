@@ -55,7 +55,6 @@ BEGIN
 END;
 GO
 
-EXEC sp_TaiKhoan_GetLoginInfo 'GD00000002';
 
 --=========================SP_KHACHHANG==================================================
 DROP PROCEDURE IF EXISTS sp_KhachHang_UpdateInfo
@@ -113,15 +112,6 @@ END
 GO
 
 --===============TÌM KIẾM THÚ CƯNG THEO TÊN============================================================
---index
-IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_THUCUNG_MaKhachHang' AND object_id = OBJECT_ID('THUCUNG'))
-BEGIN
-    CREATE NONCLUSTERED INDEX IX_THUCUNG_MaKhachHang 
-    ON THUCUNG (MaKhachHang);
-END
-GO
-
---sp
 DROP PROCEDURE IF EXISTS sp_GetPetsByCustomer
 GO
 CREATE OR ALTER PROCEDURE sp_GetPetsByCustomer
@@ -159,24 +149,20 @@ AS
 BEGIN
     SET NOCOUNT ON;
           
-    DECLARE @MaxID VARCHAR(20);
-    DECLARE @NextNum INT;
-    DECLARE @NewID VARCHAR(10);
-          
-    -- Lấy ID lớn nhất hiện tại. Nhanh nếu MaThuCung là PK (Clustered Index).
-    SELECT @MaxID = MAX(MaThuCung) FROM THUCUNG;
+    DECLARE @NewID CHAR(10);
+    DECLARE @IsUnique BIT = 0;
 
-    IF @MaxID IS NULL
-        SET @NewID = 'TC00000001';
-    ELSE
+    WHILE @IsUnique = 0
     BEGIN
-        -- Giả sử định dạng chuẩn TC + 8 số (TC00000001)
-        -- Cắt bỏ 2 ký tự đầu 'TC', lấy phần còn lại convert sang INT
-        -- Dùng TRY_CAST để an toàn hơn nếu có dữ liệu rác
-        SET @NextNum = CAST(RIGHT(@MaxID, 8) AS INT) + 1;
-              
-        -- Ghép lại chuỗi
-        SET @NewID = 'TC' + RIGHT('00000000' + CAST(@NextNum AS VARCHAR(10)), 8);
+        -- Random 8 digit number
+        DECLARE @RandomNum INT = ABS(CHECKSUM(NEWID())) % 100000000;
+        SET @NewID = 'TC' + RIGHT('00000000' + CAST(@RandomNum AS VARCHAR(8)), 8);
+        
+        -- Check uniqueness
+        IF NOT EXISTS (SELECT 1 FROM THUCUNG WHERE MaThuCung = @NewID)
+        BEGIN
+            SET @IsUnique = 1;
+        END
     END
 
     INSERT INTO THUCUNG (MaThuCung, MaKhachHang, TenThuCung, Loai, Giong, NgaySinh, GioiTinh, TinhTrangSucKhoe)
@@ -186,28 +172,9 @@ BEGIN
 END
 
 --================TÌM KIẾM + THÊM LỊCH HẸN================================================
---partition
--- IF NOT EXISTS (SELECT * FROM sys.partition_functions WHERE name = 'pf_AppointmentDate')
--- BEGIN
---     CREATE PARTITION FUNCTION pf_AppointmentDate (DATETIME)
---     AS RANGE RIGHT FOR VALUES 
---     ('2020-01-01', '2021-01-01', '2022-01-01', '2023-01-01', 
---      '2024-01-01', '2025-01-01', '2026-01-01', '2027-01-01');
--- END
--- GO
-
--- IF NOT EXISTS (SELECT * FROM sys.partition_schemes WHERE name = 'ps_AppointmentDate')
--- BEGIN
---     CREATE PARTITION SCHEME ps_AppointmentDate
---     AS PARTITION pf_AppointmentDate
---     ALL TO ([PRIMARY]);
--- END
--- GO
-
 --sp
 DROP PROCEDURE IF EXISTS sp_SearchAppointmentsByService
 GO
--- New Search Procedure: ID or Pet Name
 CREATE OR ALTER PROCEDURE sp_SearchAppointments
     @MaKhachHang CHAR(10),
     @SearchTerm NVARCHAR(100) = NULL, -- Search by MaLichHen or TenThuCung
@@ -257,29 +224,6 @@ END
 GO
 
 -- thêm lịch hẹn
---index
-IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_THUCUNG_Customer' AND object_id = OBJECT_ID('THUCUNG'))
-BEGIN
-    CREATE INDEX IX_THUCUNG_Customer ON THUCUNG
-    (
-        MaKhachHang ASC
-    )
-    INCLUDE (MaThuCung, TenThuCung, Loai, Giong, NgaySinh, GioiTinh)
-END
-GO
-
-IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_LICHHEN_Customer_Date' AND object_id = OBJECT_ID('LICHHEN'))
-BEGIN
-    CREATE INDEX IX_LICHHEN_Customer_Date ON LICHHEN
-    (
-        MaKhachHang ASC,
-        NgayGioHen DESC
-    )
-    INCLUDE (TrangThai, MaChiNhanh, MaThuCung, MaNhanVien)
-END
-GO
-
---sp
 DROP PROCEDURE IF EXISTS sp_CreateAppointment
 GO
 CREATE OR ALTER PROCEDURE sp_CreateAppointment
@@ -312,19 +256,23 @@ BEGIN
         IF EXISTS (SELECT 1 FROM LICHHEN WHERE MaChiNhanh = @MaChiNhanh AND MaThuCung = @MaThuCung AND NgayGioHen = @NgayGioHen AND TrangThai != N'Hủy')
             RAISERROR (N'Bạn đã có lịch hẹn cho thú cưng này tại chi nhánh vào khung giờ này', 16, 1);
 
-        -- Generate ID (Safe Concurrency)
+        -- Generate Random ID (LH + 8 digits)
         DECLARE @NewID CHAR(10);
-        
-        WITH CTE_ID AS (
-            SELECT TOP 1 MaLichHen FROM LICHHEN WITH (UPDLOCK, SERIALIZABLE) ORDER BY MaLichHen DESC
-        )
-        SELECT @NewID = CASE 
-            WHEN (SELECT COUNT(*) FROM CTE_ID) = 0 THEN 'LH00000001'
-            ELSE 'LH' + RIGHT('00000000' + CAST(CAST(SUBSTRING(MaLichHen, 3, 8) AS INT) + 1 AS VARCHAR(8)), 8)
+        DECLARE @IsUnique BIT = 0;
+
+        WHILE @IsUnique = 0
+        BEGIN
+            -- Generate random number between 0 and 99999999
+            -- CHECKSUM(NEWID()) provides good randomness distribution
+            DECLARE @RandomNum INT = ABS(CHECKSUM(NEWID())) % 100000000;
+            SET @NewID = 'LH' + RIGHT('00000000' + CAST(@RandomNum AS VARCHAR(8)), 8);
+
+            -- Check if ID exists
+            IF NOT EXISTS (SELECT 1 FROM LICHHEN WHERE MaLichHen = @NewID)
+            BEGIN
+                SET @IsUnique = 1;
+            END
         END
-        FROM CTE_ID;
-        
-        IF @NewID IS NULL SET @NewID = 'LH00000001';
 
         -- Insert Record
         INSERT INTO LICHHEN (MaLichHen, NgayGioHen, TrangThai, MaChiNhanh, MaThuCung, MaKhachHang, MaNhanVien)
@@ -340,19 +288,6 @@ BEGIN
         THROW;
     END CATCH
 END
-GO
-
---chọn giờ hẹn theo giờ chi nhánh + giờ làm việc bác sĩ
--- 1. Index for Doctors by Branch
-IF NOT EXISTS (SELECT name FROM sys.indexes WHERE name = N'IDX_NHANVIEN_Performance')
-    CREATE NONCLUSTERED INDEX IDX_NHANVIEN_Performance 
-    ON NHANVIEN (MaChiNhanh, ChucVu);
-GO
-
--- 2. Index for Doctor Schedule
-IF NOT EXISTS (SELECT name FROM sys.indexes WHERE name = N'IDX_LICHHEN_Performance')
-    CREATE NONCLUSTERED INDEX IDX_LICHHEN_Performance 
-    ON LICHHEN (MaNhanVien, NgayGioHen);
 GO
 
 --sp -- tra cứu lịch bác sĩ
@@ -404,14 +339,6 @@ END
 GO
 
 --=======================================GÓI TIÊM + DANH SÁCH GÓI TIÊM + ĐĂNG KÝ GÓI TIÊM====================================
-GO
-
--- 1. Index for Searching Packages by Name
-IF NOT EXISTS (SELECT name FROM sys.indexes WHERE name = N'IDX_GOITIEM_TenGoi')
-    CREATE NONCLUSTERED INDEX IDX_GOITIEM_TenGoi 
-    ON GOITIEMPHONG (TenGoi);
-GO
-
 -- 2. Search Vaccine Packages (Pagination)
 IF OBJECT_ID('sp_SearchGoiTiem', 'P') IS NOT NULL DROP PROC sp_SearchGoiTiem
 GO
@@ -533,16 +460,34 @@ BEGIN
         IF @UuDai IS NOT NULL AND @UuDai > 0
             SET @TongTien = @TongTien * (100 - @UuDai) / 100;
 
-        -- 6. Generate IDs (No HOADON)
+        -- 6. Generate IDs (Random & Unique)
         DECLARE @MaLichHen CHAR(10), @MaPhieu CHAR(10);
-        
-        -- ID LICHHEN
-        SELECT TOP 1 @MaLichHen = MaLichHen FROM LICHHEN WITH (UPDLOCK, SERIALIZABLE) ORDER BY MaLichHen DESC;
-        SET @MaLichHen = CASE WHEN @MaLichHen IS NULL THEN 'LH00000001' ELSE 'LH' + RIGHT('00000000' + CAST(CAST(SUBSTRING(@MaLichHen, 3, 8) AS INT) + 1 AS VARCHAR(8)), 8) END;
-        
-        -- ID PHIEU
-        SELECT TOP 1 @MaPhieu = MaPhieu FROM PHIEU WITH (UPDLOCK, SERIALIZABLE) ORDER BY MaPhieu DESC;
-        SET @MaPhieu = CASE WHEN @MaPhieu IS NULL THEN 'PH00000001' ELSE 'PH' + RIGHT('00000000' + CAST(CAST(SUBSTRING(@MaPhieu, 3, 8) AS INT) + 1 AS VARCHAR(8)), 8) END;
+        DECLARE @IsUnique BIT = 0;
+
+        -- Generate ID LICHHEN
+        WHILE @IsUnique = 0
+        BEGIN
+            DECLARE @RandomNumLH INT = ABS(CHECKSUM(NEWID())) % 100000000;
+            SET @MaLichHen = 'LH' + RIGHT('00000000' + CAST(@RandomNumLH AS VARCHAR(8)), 8);
+            
+            IF NOT EXISTS (SELECT 1 FROM LICHHEN WHERE MaLichHen = @MaLichHen)
+            BEGIN
+                SET @IsUnique = 1;
+            END
+        END
+
+        -- Generate ID PHIEU
+        SET @IsUnique = 0;
+        WHILE @IsUnique = 0
+        BEGIN
+            DECLARE @RandomNumPH INT = ABS(CHECKSUM(NEWID())) % 100000000;
+            SET @MaPhieu = 'PH' + RIGHT('00000000' + CAST(@RandomNumPH AS VARCHAR(8)), 8);
+            
+            IF NOT EXISTS (SELECT 1 FROM PHIEU WHERE MaPhieu = @MaPhieu)
+            BEGIN
+                SET @IsUnique = 1;
+            END
+        END
 
         
         -- 7. Insert Records
@@ -609,20 +554,6 @@ END
 GO
 
 --=======================================LỊCH SỬ HÓA ĐƠN KHÁCH HÀNG====================================
--- Index for Customer Invoices (Critical for 70k+ records)
-IF NOT EXISTS (SELECT name FROM sys.indexes WHERE name = N'IDX_HOADON_Customer_Date')
-    CREATE NONCLUSTERED INDEX IDX_HOADON_Customer_Date 
-    ON HOADON (MaKhachHang, NgayLap DESC)
-    INCLUDE (MaHoaDon, ThanhTien, HinhThucThanhToan);
-GO
-
--- Index for Invoice Tickets
-IF NOT EXISTS (SELECT name FROM sys.indexes WHERE name = N'IDX_PHIEU_Invoice')
-    CREATE NONCLUSTERED INDEX IDX_PHIEU_Invoice 
-    ON PHIEU (MaHoaDon, LoaiDichVu)
-    INCLUDE (MaPhieu, TrangThaiPhieu, TongTienDichVu, MaChiNhanh);
-GO
-
 -- 1. Get Customer Invoices (Paginated)
 IF OBJECT_ID('sp_GetCustomerInvoices', 'P') IS NOT NULL DROP PROC sp_GetCustomerInvoices
 GO
@@ -843,27 +774,6 @@ BEGIN
 END
 GO
 
--- 2. Membership Index (Lightweight)
-IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IDX_THEHOIVIEN_Customer' AND object_id = OBJECT_ID('THEHOIVIEN'))
-BEGIN
-    CREATE NONCLUSTERED INDEX [IDX_THEHOIVIEN_Customer] ON [dbo].[THEHOIVIEN]
-    (
-        [MaKhachHang] ASC
-    )
-END
-GO
-
---  Indexes
-IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IDX_PHIEU_Customer' AND object_id = OBJECT_ID('PHIEU'))
-BEGIN
-    CREATE NONCLUSTERED INDEX [IDX_PHIEU_Customer] ON [dbo].[PHIEU]
-    (
-        [MaKhachHang] ASC,
-        [NgayLap] DESC
-    )
-END
-GO
-
 --========================================TÌM KIẾM SẢN PHẨM + DANH SÁCH SẢN PHẨM + ĐẶT MUA SẢN PHẨM========================================
 -- 1. Search Products
 IF OBJECT_ID('sp_SearchProducts', 'P') IS NOT NULL DROP PROC sp_SearchProducts
@@ -877,23 +787,12 @@ BEGIN
     SET NOCOUNT ON;
     DECLARE @Offset INT = (@Page - 1) * @PageSize;
 
-    -- 1. Optimized Count
+    -- 1. Count
     DECLARE @Total INT = 0;
-    
-    IF @Keyword IS NULL OR @Keyword = ''
-    BEGIN
-        -- Fast count from metadata for full list
-        SELECT @Total = SUM(row_count) 
-        FROM sys.dm_db_partition_stats 
-        WHERE object_id = OBJECT_ID('SANPHAM') AND (index_id = 0 or index_id = 1);
-    END
-    ELSE
-    BEGIN
-        -- Filtered count
-        SELECT @Total = COUNT(*) 
-        FROM SANPHAM 
-        WHERE TenHang LIKE N'%' + @Keyword + '%';
-    END
+
+    SELECT @Total = COUNT(*) 
+    FROM SANPHAM 
+    WHERE (@Keyword IS NULL OR @Keyword = '' OR TenHang LIKE N'%' + @Keyword + '%');
 
     SELECT @Total AS Total;
 
@@ -972,11 +871,20 @@ BEGIN
             THROW 50000, N'Không tìm thấy sản phẩm.', 1;
         END
 
-        -- 3. Generate PHIEU ID (Thread-safe)
+        -- 3. Generate PHIEU ID (Random & Unique)
         DECLARE @MaPhieu CHAR(10);
-        
-        SELECT TOP 1 @MaPhieu = MaPhieu FROM PHIEU WITH (UPDLOCK, SERIALIZABLE) ORDER BY MaPhieu DESC;
-        SET @MaPhieu = CASE WHEN @MaPhieu IS NULL THEN 'PH00000001' ELSE 'PH' + RIGHT('00000000' + CAST(CAST(SUBSTRING(@MaPhieu, 3, 8) AS INT) + 1 AS VARCHAR(8)), 8) END;
+        DECLARE @IsUnique BIT = 0;
+
+        WHILE @IsUnique = 0
+        BEGIN
+            DECLARE @RandomNumPH INT = ABS(CHECKSUM(NEWID())) % 100000000;
+            SET @MaPhieu = 'PH' + RIGHT('00000000' + CAST(@RandomNumPH AS VARCHAR(8)), 8);
+            
+            IF NOT EXISTS (SELECT 1 FROM PHIEU WHERE MaPhieu = @MaPhieu)
+            BEGIN
+                SET @IsUnique = 1;
+            END
+        END
 
         -- 4. Insert PHIEU (MaLichHen = NULL, MaHoaDon = NULL)
         INSERT INTO PHIEU (MaPhieu, LoaiDichVu, NgayLap, TrangThaiPhieu, TongTienDichVu, MaChiNhanh, MaLichHen, MaHoaDon, MaNhanVienBacSi, MaNhanVienTiepTan_BanHang, MaKhachHang)
@@ -1007,39 +915,7 @@ BEGIN
 END
 GO
 
--- 4. Indexes
-DROP INDEX IDX_SANPHAM_TenHang ON SANPHAM;
-GO
-IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IDX_SANPHAM_TenHang' AND object_id = OBJECT_ID('SANPHAM'))
-BEGIN
-    CREATE NONCLUSTERED INDEX IDX_SANPHAM_TenHang 
-	ON SANPHAM(TenHang)
-	INCLUDE (GiaBan);
-END
-GO
-
-IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IDX_SPCN_Product' AND object_id = OBJECT_ID('SANPHAM_CHINHANH'))
-BEGIN
-    CREATE NONCLUSTERED INDEX IDX_SPCN_Product ON SANPHAM_CHINHANH(MaSanPham) INCLUDE (SoLuong);
-END
-GO
-
-
 --========================================ĐÁNH GIÁ========================================
--- Index for faster lookups
-IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IDX_PHIEU_Customer_Status' AND object_id = OBJECT_ID('PHIEU'))
-BEGIN
-    CREATE NONCLUSTERED INDEX IDX_PHIEU_Customer_Status ON PHIEU(MaKhachHang, TrangThaiPhieu)
-    INCLUDE (MaPhieu, LoaiDichVu, NgayLap, TongTienDichVu, MaNhanVienBacSi, MaNhanVienTiepTan_BanHang, MaChiNhanh);
-END
-GO
-
-IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IDX_DANHGIA_Phieu' AND object_id = OBJECT_ID('DANHGIA'))
-BEGIN
-    CREATE NONCLUSTERED INDEX IDX_DANHGIA_Phieu ON DANHGIA(MaPhieu);
-END
-GO
-
 -- 1. Get Reviewable Tickets for Customer (completed but not yet reviewed)
 IF OBJECT_ID('sp_GetReviewableTickets', 'P') IS NOT NULL DROP PROC sp_GetReviewableTickets
 GO
@@ -1143,10 +1019,20 @@ BEGIN
             THROW 50000, N'Phiếu không hợp lệ hoặc chưa hoàn thành.', 1;
         END
 
-        -- 3. Generate Review ID
+        -- 3. Generate Review ID (Random & Unique)
         DECLARE @MaDanhGia CHAR(10);
-        SELECT TOP 1 @MaDanhGia = MaDanhGia FROM DANHGIA WITH (UPDLOCK, SERIALIZABLE) ORDER BY MaDanhGia DESC;
-        SET @MaDanhGia = CASE WHEN @MaDanhGia IS NULL THEN 'DG00000001' ELSE 'DG' + RIGHT('00000000' + CAST(CAST(SUBSTRING(@MaDanhGia, 3, 8) AS INT) + 1 AS VARCHAR(8)), 8) END;
+        DECLARE @IsUnique BIT = 0;
+
+        WHILE @IsUnique = 0
+        BEGIN
+            DECLARE @RandomNum INT = ABS(CHECKSUM(NEWID())) % 100000000;
+            SET @MaDanhGia = 'DG' + RIGHT('00000000' + CAST(@RandomNum AS VARCHAR(8)), 8);
+            
+            IF NOT EXISTS (SELECT 1 FROM DANHGIA WHERE MaDanhGia = @MaDanhGia)
+            BEGIN
+                SET @IsUnique = 1;
+            END
+        END
 
         -- 4. Insert Main Review
         INSERT INTO DANHGIA (MaDanhGia, DiemChatLuong, MucDoHaiLong, BinhLuan, MaKhachHang, MaPhieu)
