@@ -358,6 +358,8 @@ CREATE PROCEDURE sp_GetDoctorSchedule
 AS
 BEGIN
     -- 1. Get Effective Working Hours (Intersection of Branch and Doctor)
+    -- Explicitly CAST to TIME then CONVERT to VARCHAR(5) to get HH:mm
+    -- This handles whether underlying type is TIME or DATETIME
     SELECT 
         CASE 
             WHEN CAST(NV.GioBatDau AS TIME) > CAST(CN.ThoiGianMo AS TIME) THEN CAST(NV.GioBatDau AS TIME) 
