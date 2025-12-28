@@ -7,6 +7,7 @@ import authRoutes from './routes/authRoutes.js'
 import customerRoutes from './routes/customerRoutes.js'
 import appointmentRoutes from './routes/appointmentRoutes.js'
 import companyRoutes from './routes/companyRoutes.js';
+import receptionRoutes from './routes/receptionRoutes.js';
 import vaccineRoutes from './routes/vaccineRoutes.js';
 import invoiceRoutes from './routes/invoiceRoutes.js';
 import receiptRoutes from './routes/receiptRoutes.js';
@@ -24,6 +25,7 @@ app.use('/api/branches', branchRoutes);
 app.use("/api/customers", customerRoutes);
 app.use("/api/appointments", appointmentRoutes);
 app.use("/api/company", companyRoutes);
+app.use('/api/reception', receptionRoutes);
 app.use("/api/vaccine-packages", vaccineRoutes);
 app.use("/api/invoices", invoiceRoutes);
 app.use("/api/receipts", receiptRoutes);
