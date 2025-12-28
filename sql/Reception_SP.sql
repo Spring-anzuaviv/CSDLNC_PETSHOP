@@ -319,9 +319,9 @@ SET TrangThaiPhieu = N'Đang xử lý', -- Chuyển sang Hoàn thành (Hoạt đ
 WHERE MaPhieu = @MaPhieu;
 
 UPDATE VCN
-SET VCN.SoLuongTon = VCN.SoLuongTon - CT.SoLuong
+SET VCN.SoLuongTon = VCN.SoLuongTon - 1
     FROM VACXIN_CHINHANH VCN
-        INNER JOIN PHIEUTIEMPHONG_VACXIN CT ON VCN.MaVacXin = CT.MaVacXin
+        INNER JOIN dbo.CHITIETPHIEUTIEM CT ON VCN.MaVacXin = CT.MaVacXin
 WHERE CT.MaPhieuTiemPhong = @MaPhieu
   AND VCN.MaChiNhanh = @MaChiNhanh;
 
