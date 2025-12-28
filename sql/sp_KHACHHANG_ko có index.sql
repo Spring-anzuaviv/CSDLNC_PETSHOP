@@ -581,6 +581,7 @@ BEGIN
         SELECT 1 FROM PHIEU PH 
         WHERE PH.MaHoaDon = HD.MaHoaDon 
         AND PH.TrangThaiPhieu = N'Đã thanh toán'
+        AND PH.MaKhachHang = @MaKhachHang -- Ensure ticket belongs to the same customer
     )
     ORDER BY HD.NgayLap DESC
     OFFSET @Offset ROWS
@@ -707,6 +708,7 @@ BEGIN
     JOIN THUCUNG TC ON PK.MaThuCung = TC.MaThuCung
     WHERE P.MaKhachHang = @MaKhachHang
     AND P.TrangThaiPhieu = N'Đã thanh toán' -- Only Paid
+    AND TC.MaKhachHang = @MaKhachHang -- Strict Check: Pet must belong to customer
     AND (@Search IS NULL OR TC.TenThuCung LIKE N'%' + @Search + N'%')
     ORDER BY PK.NgayKham DESC
     OFFSET @Offset ROWS
@@ -747,6 +749,7 @@ BEGIN
     LEFT JOIN GOITIEMPHONG GT ON PTP.MaGoiTiem = GT.MaGoiTiem
     WHERE P.MaKhachHang = @MaKhachHang
     AND P.TrangThaiPhieu = N'Đã thanh toán' -- Only Paid
+    AND TC.MaKhachHang = @MaKhachHang -- Strict Check: Pet must belong to customer
     AND (@Search IS NULL OR TC.TenThuCung LIKE N'%' + @Search + N'%')
     ORDER BY P.NgayLap DESC
     OFFSET @Offset ROWS
