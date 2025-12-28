@@ -79,7 +79,7 @@ export const updateMembershipTiers = async (req, res) => {
     try {
     const pool = await poolPromise;
 
-    await pool.request().execute('SP_CN_CapNhatHangHoiVien');
+    await pool.request().execute('SP_CapNhatHangHoiVien');
 
     res.status(200).json({ 
       message: "Cập nhật hạng hội viên thành công!" 

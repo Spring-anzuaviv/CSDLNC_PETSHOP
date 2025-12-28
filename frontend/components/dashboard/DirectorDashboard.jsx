@@ -7,6 +7,8 @@ import PricingManagement from "@/components/director/PricingManagement"
 import SystemAnalytics from "@/components/director/SystemAnalytics"
 import RevenueByPeriod from "@/components/director/RevenueByPeriod"
 import StaffTransferManagement from "@/components/director/StaffTransferManagement"
+import MembershipTierUpdate from "@/components/manager/MembershipTierUpdate"
+import DiscountVoucherGift from "@/components/manager/DiscountVoucherGift"
 
 export default function DirectorDashboard({ user, onLogout }) {
   const [activeTab, setActiveTab] = useState("stats")
@@ -17,6 +19,8 @@ export default function DirectorDashboard({ user, onLogout }) {
     { id: "pricing", label: "Quản lý giá", icon: "💵" },
     { id: "staffTransfer", label: "Điều động nhân viên", icon: "🔄" },
     { id: "analytics", label: "Phân tích", icon: "📊" },
+    { id: "membershipTier", label: "Hạng hội viên", icon: "🏆" },
+    { id: "vouchers", label: "Phiếu giảm giá", icon: "🎁" },
   ]
 
   const renderContent = () => {
@@ -31,6 +35,19 @@ export default function DirectorDashboard({ user, onLogout }) {
         return <StaffTransferManagement />
       case "analytics":
         return <SystemAnalytics />
+      case "membershipTier":
+        return <MembershipTierUpdate/>;
+      case "vouchers":
+              return (
+                <div className="space-y-6">
+                  <div className="flex justify-between items-center">
+                    <h2 className="text-2xl font-bold text-foreground">
+                      Quản lý phiếu giảm giá
+                    </h2>
+                  </div>
+                  <DiscountVoucherGift />
+                </div>
+              );
       default:
         return null
     }

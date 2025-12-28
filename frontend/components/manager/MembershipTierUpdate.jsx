@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { mockMembershipStats } from "@/lib/mockData";
 
-export default function MembershipTierUpdate({ branchId }) {
+export default function MembershipTierUpdate() {
   const [loading, setLoading] = useState(false);
   const [lastUpdate, setLastUpdate] = useState(null);
   const [memberStats, setMemberStats] = useState({});
@@ -40,7 +40,7 @@ export default function MembershipTierUpdate({ branchId }) {
 
   useEffect(() => {
     fetchMembership();
-  }, [branchId]);
+  }, []);
 
   const handleAutoUpdate = async () => {
     setLoading(true);
