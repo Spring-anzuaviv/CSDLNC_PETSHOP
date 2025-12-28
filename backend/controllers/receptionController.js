@@ -28,8 +28,13 @@ export const getPendingAppointments = async (req, res) => {
             data: result.recordset
         });
     } catch (err) {
-        console.error("❌ Lỗi:", err);
-        res.status(500).json({ success: false, message: "Lỗi server" });
+        // QUAN TRỌNG: Ghi lỗi chi tiết ra Terminal của Backend để bạn đọc
+        console.error("❌ SQL Error Detail:", err.message);
+
+        res.status(500).json({
+            success: false,
+            message: "Lỗi SQL: " + err.message // Trả lỗi thật về Frontend
+        });
     }
 };
 
