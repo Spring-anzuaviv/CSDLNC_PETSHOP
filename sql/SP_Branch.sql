@@ -109,7 +109,6 @@ BEGIN
     ORDER BY SPC.SoLuong ASC;
 END;
 GO
-select * from SANPHAM
 
 GO
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeVacXin
@@ -263,14 +262,13 @@ BEGIN
         END
 
         INSERT INTO NHANVIEN (
-            MaNhanVien, HoTen, NgaySinh, GioiTinh,
+            MaNhanVien, HoTen, NgaySinh, GioiTinh, GioBatDau, GioKetThuc,
             NgayVaoLam, ChucVu, LuongCoBan, MaChiNhanh, TenDangNhap
         )
         VALUES (
-            @MaNhanVien, @HoTen, @NgaySinh, @GioiTinh,
+            @MaNhanVien, @HoTen, @NgaySinh, @GioiTinh, '08:00:00', '21:00:00',
             GETDATE(), @ChucVu, @LuongCoBan, @MaChiNhanh, @MaNhanVien
         )
-
         COMMIT TRANSACTION
 
         PRINT N'Thêm nhân viên thành công! Mã NV: ' + @MaNhanVien
@@ -313,7 +311,7 @@ BEGIN
         SUM(p.TongTienDichVu) AS TongDoanhThu,
         AVG(p.TongTienDichVu) AS TrungBinhPhieu
     FROM PHIEU p
-    WHERE p.NgayLap >= DATEADD(MONTH, -6, GETDATE()) AND (@MaChiNhanh IS NULL OR p.MaChiNhanh = @MaChiNhanh)
+    WHERE p.NgayLap >= DATEADD(MONTH, -5, GETDATE()) AND (@MaChiNhanh IS NULL OR p.MaChiNhanh = @MaChiNhanh)
     GROUP BY YEAR(p.NgayLap), MONTH(p.NgayLap)
     ORDER BY Nam DESC, Thang DESC
 END
@@ -544,32 +542,50 @@ GO
 
 ---------------------------------------------------------------------
 
-CREATE OR ALTER PROCEDURE SP_CN_DanhSachThuCungTiem
-    @MaChiNhanh CHAR(10),
-    @Thang INT,
-    @Nam INT
+CREATE or alter PROCEDURE SP_CN_TaoPhieuGiamGia_TheoCap
+(
+    @Cap NVARCHAR(20),              -- Cơ bản | Thân thiết | VIP
+    @MucGiam DECIMAL(5,2)           
+)
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT DISTINCT 
-        TC.MaThuCung,
-        TC.TenThuCung,
-        TC.Loai,
-        TC.Giong,
-        TC.NgaySinh,
-        TC.GioiTinh,
-        PT.NgayGioHen AS NgayTiem,
-        GX.TenGoi AS GoiTiem
-    FROM PHIEUTIEMPHONG PTP
-    INNER JOIN PHIEU P ON PTP.MaPhieuTiemPhong = P.MaPhieu
-    INNER JOIN LICHHEN PT ON PT.MaLichHen = P.MaLichHen
-    INNER JOIN THUCUNG TC ON TC.MaThuCung = PTP.MaThuCung
-    INNER JOIN GOITIEMPHONG GX ON GX.MaGoiTiem = PTP.MaGoiTiem
-     WHERE (@MaChiNhanh IS NULL OR P.MaChiNhanh = @MaChiNhanh)
-      AND MONTH(P.NgayLap) = @Thang
-      AND YEAR(P.NgayLap) = @Nam
-    ORDER BY TC.TenThuCung;
-END
-GO
+    BEGIN TRY
+        BEGIN TRANSACTION;
 
+        -- Kiểm tra cấp hội viên có tồn tại
+        IF NOT EXISTS (SELECT 1 FROM THEHOIVIEN WHERE Cap = @Cap)
+        BEGIN
+            RAISERROR (N'Không tồn tại cấp hội viên này!', 16, 1);
+            ROLLBACK TRANSACTION;
+            RETURN;
+        END
+
+        -- Tạo phiếu giảm giá cho tất cả KH thuộc cấp đó
+        INSERT INTO KHUYENMAI (MaKhuyenMai, MucGiam, TrangThai, MaHoaDon, MaKhachHang)
+        SELECT 
+            'KM' + RIGHT('00000' + CAST(
+                ROW_NUMBER() OVER (ORDER BY KH.MaKhachHang) 
+                + ISNULL((SELECT COUNT(*) FROM KHUYENMAI), 0)
+            AS VARCHAR), 5),
+            @MucGiam,
+            N'Chưa sử dụng',
+            null,
+            KH.MaKhachHang
+        FROM THEHOIVIEN TV
+        JOIN KHACHHANG KH ON TV.MaKhachHang = KH.MaKhachHang
+        WHERE TV.Cap = @Cap;
+
+        COMMIT TRANSACTION;
+        PRINT N'Tạo phiếu giảm giá cho cấp ' + @Cap + N' thành công!';
+    END TRY
+    BEGIN CATCH
+        ROLLBACK TRANSACTION;
+        PRINT N'Lỗi: ' + ERROR_MESSAGE();
+    END CATCH
+END;
+GO
+-------------------------------------
+alter table KHUYENMAI
+ALTER COLUMN MaHoaDon char(10) NULL;

@@ -7,7 +7,7 @@ export default function RevenueDashboard({ branchId }) {
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [year, setYear] = useState(now.getFullYear());
 
-  const [summary, setSummary] = useState(null);
+  // const [summary, setSummary] = useState(null);
   const [revenueByService, setRevenueByService] = useState([]);
   const [monthlyTrend, setMonthlyTrend] = useState([]);
 
@@ -23,11 +23,11 @@ export default function RevenueDashboard({ branchId }) {
     if (!branchId) return;
 
     // 1. Summary
-    fetch(
-      `http://localhost:5000/api/branches/${branchId}/revenue/summary?month=${month}&year=${year}`
-    )
-      .then((res) => res.json())
-      .then((data) => setSummary(data));
+    // fetch(
+    //   `http://localhost:5000/api/branches/${branchId}/revenue/summary?month=${month}&year=${year}`
+    // )
+    //   .then((res) => res.json())
+    //   .then((data) => setSummary(data));
 
     // 2. Revenue by service
     fetch(
@@ -148,7 +148,7 @@ export default function RevenueDashboard({ branchId }) {
         Báo cáo doanh thu chi nhánh
       </h2>
 
-      {/* Key Metrics */}
+      {/* Key Metrics
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-primary text-white rounded-lg p-6 shadow-md">
           <p className="text-sm opacity-80">Tổng doanh thu</p>
@@ -168,7 +168,7 @@ export default function RevenueDashboard({ branchId }) {
             {summary && formatCurrency(summary.TrungBinhMoiPhieu)}
           </p>
         </div>
-      </div>
+      </div> */}
 
       {/* Revenue by Service */}
       <div className="bg-card rounded-lg shadow-md p-6 border border-border">

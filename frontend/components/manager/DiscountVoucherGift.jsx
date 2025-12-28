@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 
-export default function DiscountVoucherGift({ branchId }) {
+export default function DiscountVoucherGift() {
   const [formData, setFormData] = useState({
     Cap: "Cơ bản",
     MucGiam: "",
@@ -33,8 +33,8 @@ export default function DiscountVoucherGift({ branchId }) {
 
 
   useEffect(() => {
-    if (branchId) fetchMemberStats();
-  }, [branchId, formData.Cap]);
+   fetchMemberStats();
+  }, [formData.Cap]);
 
   const handleSubmit = async (e) => {
   e.preventDefault();
