@@ -21,11 +21,11 @@ export default function ManagerDashboard({ user, onLogout }) {
   const renderContent = () => {
     switch (activeTab) {
       case "stats":
-        return <BranchStats branchId={"CN01"} />;
+        return <BranchStats branchId={user.MaChiNhanh} />;
       case "staff":
-        return <StaffManagement branchId={"CN01"} />;
+        return <StaffManagement branchId={user.MaChiNhanh} />;
       case "revenue":
-        return <RevenueDashboard branchId={"CN01"} />;
+        return <RevenueDashboard branchId={user.MaChiNhanh} />;
       default:
         return null;
     }

@@ -47,8 +47,8 @@ router.get('/customers/search', searchCustomer);
 
 router.get('/tickets/search', searchTicket);
 
-router.put("/tickets/activate-vaccination", activateVaccination);
-router.put("/tickets/activate-purchase", activatePurchase);
+router.put("/tickets/activate-vaccination", authMiddleware, activateVaccination);
+router.put("/tickets/activate-purchase", authMiddleware, activatePurchase);
 
 // TT4: Lấy thú cưng theo khách hàng
 router.get('/customers/:customerId/pets', getPetsByCustomer);

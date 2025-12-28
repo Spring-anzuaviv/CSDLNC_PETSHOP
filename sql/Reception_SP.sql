@@ -303,19 +303,30 @@ BEGIN
 BEGIN TRANSACTION;
 BEGIN TRY
         -- 1. Kiểm tra phiếu có tồn tại và đang ở trạng thái 'Chưa hoạt động' không
-IF NOT EXISTS (SELECT 1 FROM PHIEU WHERE MaPhieu = @MaPhieu AND TrangThaiPhieu = N'Chưa hoạt động')
+DISABLE TRIGGER ALL ON PHIEU;
+
+        IF NOT EXISTS (SELECT 1 FROM PHIEU WHERE MaPhieu = @MaPhieu AND TrangThaiPhieu = N'Mới')
 BEGIN
             THROW 50005, N'Phiếu không tồn tại hoặc đã được kích hoạt trước đó', 1;
 END
 
         -- 2. Cập nhật thông tin chi nhánh và nhân viên xử lý vào phiếu cha
 UPDATE PHIEU
-SET TrangThaiPhieu = N'Hoạt động', -- Chuyển sang Hoàn thành (Hoạt động)
+SET TrangThaiPhieu = N'Đang xử lý', -- Chuyển sang Hoàn thành (Hoạt động)
     MaChiNhanh = @MaChiNhanh,
     MaNhanVienTiepTan_BanHang = @MaNhanVien,
-    NgayLap = GETDATE()
+    NgayLap = CAST(GETDATE() AS DATE)
 WHERE MaPhieu = @MaPhieu;
 
+UPDATE VCN
+SET VCN.SoLuongTon = VCN.SoLuongTon - 1
+    FROM VACXIN_CHINHANH VCN
+        INNER JOIN dbo.CHITIETPHIEUTIEM CT ON VCN.MaVacXin = CT.MaVacXin
+WHERE CT.MaPhieuTiemPhong = @MaPhieu
+  AND VCN.MaChiNhanh = @MaChiNhanh;
+
+
+ENABLE TRIGGER ALL ON PHIEU;
 COMMIT TRANSACTION;
 SELECT N'Thành công' AS Message;
 END TRY
@@ -616,8 +627,9 @@ BEGIN
     SET NOCOUNT ON;
 BEGIN TRANSACTION;
 BEGIN TRY
+DISABLE TRIGGER ALL ON PHIEU;
         -- 1. Kiểm tra trạng thái phiếu
-IF NOT EXISTS (SELECT 1 FROM PHIEU WHERE MaPhieu = @MaPhieu AND TrangThaiPhieu = N'Mới')
+        IF NOT EXISTS (SELECT 1 FROM PHIEU WHERE MaPhieu = @MaPhieu AND TrangThaiPhieu = N'Mới')
 BEGIN
             THROW 50006, N'Phiếu mua hàng không tồn tại hoặc đã xử lý', 1;
 END
@@ -627,7 +639,7 @@ UPDATE PHIEU
 SET TrangThaiPhieu = N'Đang xử lý',
     MaChiNhanh = @MaChiNhanh,
     MaNhanVienTiepTan_BanHang = @MaNhanVien,
-    NgayLap = GETDATE()
+    NgayLap = CAST(GETDATE() AS DATE)
 WHERE MaPhieu = @MaPhieu;
 
 -- 3. Trừ tồn kho sản phẩm
@@ -638,6 +650,7 @@ SET KHO.SoLuong = KHO.SoLuong - CT.SoLuongMua
 WHERE CT.MaPhieuMuaHang = @MaPhieu
   AND KHO.MaChiNhanh = @MaChiNhanh;
 
+ENABLE TRIGGER ALL ON PHIEU;
 COMMIT TRANSACTION;
 SELECT N'Thành công' AS Message;
 END TRY

@@ -1,6 +1,8 @@
 USE PetShop;
 GO
 
+DROP PROCEDURE IF EXISTS SP_CN_ThongKeTongQuanChiNhanh;
+GO
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeTongQuanChiNhanh
     @MaChiNhanh CHAR(10)
 AS
@@ -40,8 +42,8 @@ BEGIN
 END;
 GO
 
+DROP PROCEDURE IF EXISTS SP_CN_ThongKeThuCungTheoLoai;
 GO
-
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeThuCungTheoLoai
     @MaChiNhanh CHAR(10)
 AS
@@ -60,6 +62,8 @@ BEGIN
 END;
 GO
 
+DROP PROCEDURE IF EXISTS SP_CN_ThongKeHoiVienTheoHang;
+GO
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeHoiVienTheoHang
     @MaChiNhanh CHAR(10)
 AS
@@ -80,6 +84,7 @@ END;
 GO
 
 
+DROP PROCEDURE IF EXISTS SP_CN_ThongKeThuoc;
 GO
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeThuoc
     @MaChiNhanh CHAR(10)
@@ -94,6 +99,9 @@ BEGIN
     WHERE (@MaChiNhanh IS NULL OR THC.MaChiNhanh = @MaChiNhanh)
     ORDER BY THC.SoLuong ASC;
 END;
+GO
+
+DROP PROCEDURE IF EXISTS SP_CN_ThongKeSanPham;
 GO
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeSanPham
     @MaChiNhanh CHAR(10)
@@ -111,6 +119,9 @@ END;
 GO
 
 GO
+
+DROP PROCEDURE IF EXISTS SP_CN_ThongKeVacXin;
+GO
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeVacXin
     @MaChiNhanh CHAR(10)
 AS
@@ -126,6 +137,8 @@ BEGIN
 END;
 GO
 
+DROP PROCEDURE IF EXISTS SP_CN_ThongKeDichVu;
+GO
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeDichVu
     @MaChiNhanh CHAR(10)
 AS
@@ -141,6 +154,7 @@ BEGIN
 END;
 GO
 
+DROP PROCEDURE IF EXISTS SP_CN_ThongKeNhanVien;
 GO
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeNhanVien
     @MaChiNhanh CHAR(10)
@@ -155,7 +169,8 @@ END;
 GO
 
 
-
+DROP PROCEDURE IF EXISTS SP_CN_TimKiemThuoc;
+GO
 CREATE OR ALTER PROCEDURE SP_CN_TimKiemThuoc
     @MaChiNhanh CHAR(10),
     @TenThuoc NVARCHAR(70) = NULL
@@ -173,6 +188,8 @@ BEGIN
 END;
 GO
 
+DROP PROCEDURE IF EXISTS SP_CN_TimKiemVacXin;
+GO
 CREATE OR ALTER PROCEDURE SP_CN_TimKiemVacXin
     @MaChiNhanh CHAR(10),
     @TenVacXin NVARCHAR(100) = NULL
@@ -190,6 +207,8 @@ BEGIN
 END;
 GO
 
+DROP PROCEDURE IF EXISTS SP_CN_TimKiemSanPham;
+GO
 CREATE OR ALTER PROCEDURE SP_CN_TimKiemSanPham
     @MaChiNhanh CHAR(10),
     @TenSanPham NVARCHAR(100) = NULL
@@ -207,6 +226,8 @@ BEGIN
 END;
 GO
 
+DROP PROCEDURE IF EXISTS SP_CN_TimKiemNhanVien;
+GO
 CREATE OR ALTER PROCEDURE SP_CN_TimKiemNhanVien
     @HoTen NVARCHAR(50) = NULL, 
 	@MaChiNhanh CHAR(10)
@@ -226,6 +247,8 @@ BEGIN
 END
 GO
 
+DROP PROCEDURE IF EXISTS SP_CN_ThemNhanVien;
+GO
 CREATE OR ALTER PROCEDURE SP_CN_ThemNhanVien
     @HoTen NVARCHAR(50),
     @NgaySinh DATE,
@@ -280,6 +303,9 @@ BEGIN
 END
 GO
 
+
+DROP PROCEDURE IF EXISTS SP_CN_ThongKeDoanhThuTheoDichVu;
+GO
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeDoanhThuTheoDichVu
     @Thang INT,
     @Nam INT, 
@@ -299,6 +325,8 @@ BEGIN
 END
 GO
 
+DROP PROCEDURE IF EXISTS SP_CN_ThongKeDoanhThu6ThangGanNhat;
+GO
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeDoanhThu6ThangGanNhat
 	@MaChiNhanh CHAR(10)
 AS
@@ -316,7 +344,12 @@ BEGIN
     ORDER BY Nam DESC, Thang DESC
 END
 GO
-exec SP_CN_ThongKeDoanhThu6ThangGanNhat null
+
+exec SP_CN_ThongKeDoanhThu6ThangGanNhat NULL
+GO
+
+DROP PROCEDURE IF EXISTS SP_CN_ThongKeDoanhThuThang;
+GO
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeDoanhThuThang
     @Thang INT,
     @Nam INT,
@@ -336,6 +369,8 @@ BEGIN
 END
 GO
 
+DROP PROCEDURE IF EXISTS SP_CN_ThongKeSoLuongNhanVien;
+GO
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeSoLuongNhanVien
 AS
 BEGIN
@@ -409,6 +444,7 @@ END;
 GO
 
 --------------------------------------------------------------------
+DROP PROCEDURE IF EXISTS SP_CN_ThongKeTiemPhongBacSi;
 GO
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeTiemPhongBacSi
     @MaChiNhanh CHAR(10),
@@ -435,6 +471,8 @@ BEGIN
 END
 GO
 
+DROP PROCEDURE IF EXISTS SP_CN_ThongKeKhamBenhBacSi;
+GO
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeKhamBenhBacSi
     @MaChiNhanh CHAR(10),
     @Thang INT,
@@ -459,7 +497,8 @@ BEGIN
 END
 GO
 
-
+DROP PROCEDURE IF EXISTS SP_CN_ThongKeDoanhThuSanPham;
+GO
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeDoanhThuSanPham
     @MaChiNhanh CHAR(10),
     @Thang INT,
@@ -486,6 +525,8 @@ BEGIN
 END
 GO
 
+DROP PROCEDURE IF EXISTS SP_CN_ThongKeDoanhThuThuoc;
+GO
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeDoanhThuThuoc
     @MaChiNhanh CHAR(10),
     @Thang INT,
@@ -513,7 +554,8 @@ BEGIN
 END
 GO
 
-
+DROP PROCEDURE IF EXISTS SP_CN_ThongKeDoanhThuVacXin;
+GO
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeDoanhThuVacXin
     @MaChiNhanh CHAR(10),
     @Thang INT,
@@ -541,7 +583,8 @@ END
 GO
 
 ---------------------------------------------------------------------
-
+DROP PROCEDURE IF EXISTS SP_CN_DanhSachThuCungTiem;
+GO
 CREATE or alter PROCEDURE SP_CN_TaoPhieuGiamGia_TheoCap
 (
     @Cap NVARCHAR(20),              -- Cơ bản | Thân thiết | VIP
