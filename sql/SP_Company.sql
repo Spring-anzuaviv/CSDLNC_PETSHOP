@@ -11,6 +11,7 @@ BEGIN
         ISNULL(COUNT(DISTINCT NV.MaNhanVien),0) AS SoNhanVien,
         ISNULL(COUNT(DISTINCT P.MaPhieu),0) AS SoPhieuDichVu,
         ISNULL(COUNT(DISTINCT H.MaHoaDon),0) AS SoHoaDon,
+        -- Phiếu/Hóa đơn TB: nếu Hóa đơn = 0 thì chia cho 1, NULL = 0
         CAST(ISNULL(COUNT(DISTINCT P.MaPhieu) * 1.0 / NULLIF(COUNT(DISTINCT H.MaHoaDon),0), 
                     COUNT(DISTINCT P.MaPhieu) * 1.0 / 1) AS DECIMAL(10,2)) AS SoDichVu_HoaDonTB,
         -- Điểm đánh giá trung bình nhân viên
@@ -29,8 +30,6 @@ END
 GO
 
 
-
-exec SP_ThongKeTungChiNhanh
 
 CREATE OR ALTER PROCEDURE SP_ThongKeTongQuan_HeThong
 AS
@@ -155,7 +154,6 @@ BEGIN
     VALUES(@MaSanPham, @Now, NULL, @GiaMoi);
 END
 GO
-exec SP_DieuChinhGiaSanPham 'SP001', 1000
 select * from SANPHAM
 CREATE OR ALTER PROCEDURE SP_DieuChinhGiaThuoc
     @MaThuoc CHAR(10),
@@ -232,6 +230,31 @@ END
 GO
 
 
+CREATE OR ALTER PROCEDURE SP_DoanhThu6ThangGanNhat
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT FORMAT(NgayLap,'yyyy-MM') AS Thang, SUM(ThanhTien) AS DoanhThu
+    FROM HOADON
+    WHERE NgayLap >= DATEADD(MONTH, -6, GETDATE())
+    GROUP BY FORMAT(NgayLap,'yyyy-MM')
+    ORDER BY Thang;
+END
+GO
+
+CREATE OR ALTER PROCEDURE SP_DoanhThuTheoDichVu
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT LoaiDichVu, SUM(TongTienDichVu) AS DoanhThu
+    FROM PHIEU
+    GROUP BY LoaiDichVu
+    ORDER BY DoanhThu DESC;
+END
+GO
+
 CREATE OR ALTER PROCEDURE SP_ThongKeHoiVienTheoHang
 AS
 BEGIN
@@ -271,10 +294,3 @@ BEGIN
 	ORDER BY nv.MaNhanVien
 END
 
--- còn lỗi sql ngayketthuc tự động set = ngaybatdau
-exec SP_DieuDongNhanVien 'NV002', 'CN005'
-update LSDIEUDONG 
-set NgayKetThuc = '09/02/2025'
-where MaNhanVien = 'NV005'
-
--- dư vài SP do tận dụng bên Branch với tham số brandId = null
