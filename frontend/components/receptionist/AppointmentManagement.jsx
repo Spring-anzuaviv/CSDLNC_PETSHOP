@@ -1,13 +1,15 @@
 "use client"
 import { useState, useEffect, useCallback } from "react"
 import DataTable from "@/components/common/DataTable"
-import { mockAppointments } from "@/lib/mockData"
 import { formatDateTime } from "@/lib/utils"
 
 export default function AppointmentManagement() {
   const [appointments, setAppointments] = useState([])
   const [loading, setLoading] = useState(true)
   const [filterDate, setFilterDate] = useState("")
+  const [showCancelModal, setShowCancelModal] = useState(false)
+  const [selectedAppointment, setSelectedAppointment] = useState(null)
+  const [cancelReason, setCancelReason] = useState("")
   const API_BASE_URL = "http://localhost:5000/api";
 
   // 1. Hàm lấy danh sách lịch hẹn từ API
@@ -85,11 +87,91 @@ export default function AppointmentManagement() {
     }
   };
 
-  const handleCreateTicket = async (appointmentId, loaiDichVu) => {
-    // Logic này sẽ mở ra form hoặc gọi API tạo phiếu
-    console.log(`Tạo phiếu ${loaiDichVu} cho lịch: ${appointmentId}`)
-    // ... gọi API /api/reception/appointments/:id/create-ticket
-  }
+  // Tạo phiếu khám bệnh
+  const handleCreateMedicalTicket = async (appointmentId) => {
+
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        alert("Phiên đăng nhập hết hạn, vui lòng đăng nhập lại!");
+        window.location.href = "/login"; // Chuyển hướng nếu cần
+        return;
+      }
+
+      const cleanId = appointmentId.trim();
+
+      // 2. URL ĐÚNG cho tạo phiếu khám (theo route đã định nghĩa)
+      const url = `http://localhost:5000/api/reception/appointments/${cleanId}/medical-ticket`;
+
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          maBacSi: null // Có thể để null, bác sĩ sẽ được chọn sau
+        })
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        alert(`✅ Tạo phiếu khám thành công!\nMã phiếu: ${result.data.MaPhieu}`);
+        fetchAppointments();
+      } else {
+        alert("❌ Lỗi: " + result.message);
+      }
+    } catch (error) {
+      console.error("Lỗi khi tạo phiếu khám:", error);
+      alert("❌ Không thể kết nối đến máy chủ");
+    }
+  };
+
+  // Hủy lịch hẹn
+  const handleCancelAppointment = (appointment) => {
+    setSelectedAppointment(appointment);
+    setShowCancelModal(true);
+  };
+
+  const confirmCancelAppointment = async (appointmentID) => {
+
+    try {
+      const token = localStorage.getItem("token");
+      // 1. TRIM mã lịch hẹn để xóa %20
+      const cleanId = appointmentID.trim();
+
+      // 2. URL ĐÚNG cho hủy lịch
+      const url = `http://localhost:5000/api/reception/appointments/${cleanId}/cancel`;
+
+
+      const response = await fetch(url, {
+        method: "PUT",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          lyDoHuy: cancelReason || "Không có lý do"
+        })
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        alert("✅ Hủy lịch hẹn thành công!");
+        setShowCancelModal(false);
+        setCancelReason("");
+        setSelectedAppointment(null);
+        fetchAppointments();
+      } else {
+        alert("❌ Lỗi: " + result.message);
+      }
+    } catch (error) {
+      console.error("Lỗi khi hủy lịch:", error);
+      alert("❌ Không thể kết nối đến máy chủ");
+    }
+  };
 
   const columns = [
     { key: "MaLichHen", label: "Mã lịch" },
@@ -165,27 +247,14 @@ export default function AppointmentManagement() {
             {row.TrangThai === "Đã xác nhận" && (
                 <div className="flex gap-1">
                   <button
-                      onClick={() => handleCreateTicket(row.MaLichHen, "Khám bệnh")}
-                      className="px-2 py-1 bg-primary text-white text-[10px] rounded hover:opacity-80"
+                      onClick={() => handleCreateMedicalTicket(row.MaLichHen)}
+                      className="px-3 py-1 bg-primary text-white text-xs rounded hover:opacity-80"
                   >
                     + Phiếu Khám
                   </button>
-                  <button
-                      onClick={() => handleCreateTicket(row.MaLichHen, "Tiêm phòng")}
-                      className="px-2 py-1 bg-info text-white text-[10px] rounded hover:opacity-80"
-                  >
-                    + Phiếu Tiêm
-                  </button>
                 </div>
             )}
-            {row.TrangThai !== "Hủy" && (
-              <button
-                onClick={() => console.log("Hủy lịch:", row.MaLichHen)}
-                className="px-3 py-1 bg-destructive text-white text-xs rounded hover:opacity-80"
-              >
-                Hủy
-              </button>
-            )}
+
           </div>
         )}
       />
