@@ -581,7 +581,6 @@ BEGIN
         SELECT 1 FROM PHIEU PH 
         WHERE PH.MaHoaDon = HD.MaHoaDon 
         AND PH.TrangThaiPhieu = N'Đã thanh toán'
-        AND PH.MaKhachHang = @MaKhachHang -- Ensure ticket belongs to the same customer
     )
     ORDER BY HD.NgayLap DESC
     OFFSET @Offset ROWS
