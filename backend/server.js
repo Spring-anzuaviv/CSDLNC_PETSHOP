@@ -12,6 +12,8 @@ import vaccineRoutes from './routes/vaccineRoutes.js';
 import invoiceRoutes from './routes/invoiceRoutes.js';
 import receiptRoutes from './routes/receiptRoutes.js';
 import membershipRoutes from './routes/membershipRoutes.js';
+import productRoutes from './routes/productRoutes.js';
+import doctorRoutes from './routes/doctorRoutes.js'
 const app = express();
 app.use(cors());
 // Routes
@@ -28,6 +30,8 @@ app.use("/api/vaccine-packages", vaccineRoutes);
 app.use("/api/invoices", invoiceRoutes);
 app.use("/api/receipts", receiptRoutes);
 app.use("/api/membership", membershipRoutes);
+app.use("/api/products", productRoutes);
+app.use("/api/doctor", doctorRoutes);
 
 // Route test body parser
 app.post("/api/debug/body", (req, res) => {

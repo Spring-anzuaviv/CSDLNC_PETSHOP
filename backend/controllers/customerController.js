@@ -315,3 +315,153 @@ export const suggestServiceTypes = async (req, res) => {
         res.status(500).json({ success: false, message: "Lỗi server" });
     }
 };
+
+// ================== ĐÁNH GIÁ - REVIEWABLE TICKETS ==================
+export const getReviewableTickets = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { page = 1, pageSize = 20 } = req.query;
+
+        if (!id) {
+            return res.status(400).json({ success: false, message: "Thiếu mã khách hàng" });
+        }
+
+        const pool = await poolPromise;
+        const result = await pool.request()
+            .input("MaKhachHang", sql.Char(10), id)
+            .input("Page", sql.Int, parseInt(page))
+            .input("PageSize", sql.Int, parseInt(pageSize))
+            .execute("sp_GetReviewableTickets");
+
+        const items = result.recordset;
+        const total = items.length > 0 ? items[0].Total : 0;
+
+        res.json({
+            success: true,
+            data: items,
+            pagination: {
+                page: parseInt(page),
+                pageSize: parseInt(pageSize),
+                total: total
+            }
+        });
+
+    } catch (err) {
+        console.error("❌ Lỗi lấy danh sách phiếu có thể đánh giá:", err);
+        res.status(500).json({ success: false, message: "Lỗi server" });
+    }
+};
+
+// ================== ĐÁNH GIÁ - GET EMPLOYEES FOR TICKET ==================
+export const getTicketEmployees = async (req, res) => {
+    try {
+        const { ticketId } = req.params;
+
+        if (!ticketId) {
+            return res.status(400).json({ success: false, message: "Thiếu mã phiếu" });
+        }
+
+        const pool = await poolPromise;
+        const result = await pool.request()
+            .input("MaPhieu", sql.Char(10), ticketId)
+            .execute("sp_GetTicketEmployees");
+
+        res.json({
+            success: true,
+            data: result.recordset
+        });
+
+    } catch (err) {
+        console.error("❌ Lỗi lấy danh sách nhân viên:", err);
+        res.status(500).json({ success: false, message: "Lỗi server" });
+    }
+};
+
+// ================== ĐÁNH GIÁ - SUBMIT REVIEW ==================
+export const submitReview = async (req, res) => {
+    try {
+        const { id } = req.params; // Customer ID
+        const { 
+            maPhieu, 
+            diemChatLuong, 
+            mucDoHaiLong, 
+            binhLuan, 
+            employeeRatings // Array: [{MaNhanVien, DiemDanhGia, NhanXet}]
+        } = req.body;
+
+        if (!id || !maPhieu) {
+            return res.status(400).json({ success: false, message: "Thiếu thông tin bắt buộc" });
+        }
+
+        const pool = await poolPromise;
+        const result = await pool.request()
+            .input("MaKhachHang", sql.Char(10), id)
+            .input("MaPhieu", sql.Char(10), maPhieu)
+            .input("DiemChatLuong", sql.Int, diemChatLuong || 5)
+            .input("MucDoHaiLong", sql.NVarChar(20), mucDoHaiLong || 'Hài lòng')
+            .input("BinhLuan", sql.NVarChar(500), binhLuan || '')
+            .input("EmployeeRatingsJSON", sql.NVarChar(sql.MAX), JSON.stringify(employeeRatings || []))
+            .execute("sp_SubmitReview");
+
+        res.json({
+            success: true,
+            message: "Gửi đánh giá thành công!",
+            data: result.recordset[0]
+        });
+
+    } catch (err) {
+        console.error("❌ Lỗi gửi đánh giá:", err);
+        // Extract error message from SP
+        const message = err.message?.includes("50000") 
+            ? err.message.split(": ").pop() 
+            : "Lỗi server khi gửi đánh giá";
+        res.status(400).json({ success: false, message });
+    }
+};
+
+// ================== DASHBOARD STATS ==================
+export const getDashboardStats = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!id) {
+            return res.status(400).json({ success: false, message: "Thiếu mã khách hàng" });
+        }
+
+        const pool = await poolPromise;
+        
+        // 1. Count pets
+        const petsResult = await pool.request()
+            .input("MaKhachHang", sql.Char(10), id)
+            .query("SELECT COUNT(*) AS SoLuong FROM THUCUNG WHERE MaKhachHang = @MaKhachHang");
+        
+        // 2. Count upcoming confirmed appointments
+        const appointmentsResult = await pool.request()
+            .input("MaKhachHang", sql.Char(10), id)
+            .query(`
+                SELECT COUNT(*) AS SoLuong 
+                FROM LICHHEN 
+                WHERE MaKhachHang = @MaKhachHang 
+                AND TrangThai = N'Đã xác nhận'
+                AND NgayGioHen >= GETDATE()
+            `);
+        
+        // 3. Get loyalty points from THEHOIVIEN
+        const loyaltyResult = await pool.request()
+            .input("MaKhachHang", sql.Char(10), id)
+            .query("SELECT DiemLoyalty, Cap FROM THEHOIVIEN WHERE MaKhachHang = @MaKhachHang");
+
+        res.json({
+            success: true,
+            data: {
+                soThuCung: petsResult.recordset[0]?.SoLuong || 0,
+                lichHenSapToi: appointmentsResult.recordset[0]?.SoLuong || 0,
+                diemLoyalty: loyaltyResult.recordset[0]?.DiemLoyalty || 0,
+                capHoiVien: loyaltyResult.recordset[0]?.Cap || 'Chưa có'
+            }
+        });
+
+    } catch (err) {
+        console.error("❌ Lỗi lấy thống kê dashboard:", err);
+        res.status(500).json({ success: false, message: "Lỗi server" });
+    }
+};

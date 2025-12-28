@@ -1,12 +1,12 @@
 "use client"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Layout from "@/components/layout/Layout"
 import TabsNavigation from "@/components/common/TabsNavigation"
 import PetsList from "@/components/customer/PetsList"
 import BookAppointment from "@/components/customer/BookAppointment"
 import InvoiceHistory from "@/components/customer/InvoiceHistory"
-import ProductsWithBranchInventory from "@/components/customer/ProductsWithBranchInventory"
-import ReviewByReceipt from "@/components/customer/ReviewByReceipt"
+import ProductList from "@/components/customer/ProductList"
+import Reviews from "@/components/customer/Reviews"
 import MembershipInfo from "@/components/customer/MembershipInfo"
 import ReceiptDetail from "@/components/customer/ReceiptDetail"
 import RegisteredVaccinePackages from "@/components/customer/RegisteredVaccinePackages"
@@ -14,8 +14,66 @@ import BranchInfo from "@/components/customer/BranchInfo"
 import VaccinePackageRegistration from "@/components/customer/VaccinePackageRegistration"
 import PersonalInfoUpdate from "@/components/customer/PersonalInfoUpdate"
 
+// Overview Stats Component
+function OverviewStats({ customerId }) {
+  const [stats, setStats] = useState(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const res = await fetch(`http://localhost:5000/api/customers/${customerId}/dashboard-stats`, {
+          headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` }
+        })
+        const json = await res.json()
+        if (json.success) {
+          setStats(json.data)
+        }
+      } catch (err) {
+        console.error("Lỗi tải thống kê:", err)
+      } finally {
+        setLoading(false)
+      }
+    }
+    if (customerId) fetchStats()
+  }, [customerId])
+
+  if (loading) {
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {[1, 2, 3].map(i => (
+          <div key={i} className="bg-muted rounded-xl p-6 shadow-md animate-pulse">
+            <div className="h-4 bg-border rounded w-24 mb-2"></div>
+            <div className="h-10 bg-border rounded w-16 mt-2"></div>
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="bg-primary text-white rounded-xl p-6 shadow-md">
+        <h3 className="text-sm font-medium opacity-90">Thú cưng của bạn</h3>
+        <p className="text-4xl font-bold mt-2">{stats?.soThuCung || 0}</p>
+      </div>
+      <div className="bg-accent text-white rounded-xl p-6 shadow-md">
+        <h3 className="text-sm font-medium opacity-90">Lịch hẹn sắp tới</h3>
+        <p className="text-4xl font-bold mt-2">{stats?.lichHenSapToi || 0}</p>
+        <p className="text-xs opacity-70 mt-1">(Đã xác nhận)</p>
+      </div>
+      <div className="bg-success text-white rounded-xl p-6 shadow-md">
+        <h3 className="text-sm font-medium opacity-90">Điểm loyalty</h3>
+        <p className="text-4xl font-bold mt-2">{stats?.diemLoyalty || 0}</p>
+        <p className="text-xs opacity-70 mt-1">Hạng: {stats?.capHoiVien || 'Chưa có'}</p>
+      </div>
+    </div>
+  )
+}
+
 export default function CustomerDashboard({ user, onLogout }) {
   const [activeTab, setActiveTab] = useState("overview")
+  const customerId = user?.MaKhachHang || user?.customerId
 
   const tabs = [
     { id: "overview", label: "Tổng quan", icon: "" },
@@ -34,22 +92,7 @@ export default function CustomerDashboard({ user, onLogout }) {
   const renderContent = () => {
     switch (activeTab) {
       case "overview":
-        return (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-primary text-white rounded-xl p-6 shadow-md">
-              <h3 className="text-sm font-medium opacity-90">Thú cưng của bạn</h3>
-              <p className="text-4xl font-bold mt-2">2</p>
-            </div>
-            <div className="bg-accent text-white rounded-xl p-6 shadow-md">
-              <h3 className="text-sm font-medium opacity-90">Lịch hẹn sắp tới</h3>
-              <p className="text-4xl font-bold mt-2">1</p>
-            </div>
-            <div className="bg-success text-white rounded-xl p-6 shadow-md">
-              <h3 className="text-sm font-medium opacity-90">Điểm loyalty</h3>
-              <p className="text-4xl font-bold mt-2">150</p>
-            </div>
-          </div>
-        )
+        return <OverviewStats customerId={customerId} />
       case "profile":
         return <PersonalInfoUpdate user={user} />
       case "pets":
@@ -59,25 +102,25 @@ export default function CustomerDashboard({ user, onLogout }) {
       case "vaccinePackages":
         return (
           <div className="space-y-6">
-            <VaccinePackageRegistration customerId={user?.MaKhachHang} />
+            <VaccinePackageRegistration customerId={customerId} />
           </div>
         )
       case "invoices":
-        return <InvoiceHistory customerId={user.MaKhachHang || user.customerId} />
+        return <InvoiceHistory customerId={customerId} />
       case "receipts":
         return <ReceiptDetail />
       case "loyalty":
         return (
           <div className="space-y-6">
-            <MembershipInfo customerId={user.MaKhachHang || user.customerId} />
+            <MembershipInfo customerId={customerId} />
           </div>
         )
       case "products":
-        return <ProductsWithBranchInventory />
+        return <ProductList customerId={customerId} />
       case "branches":
         return <BranchInfo />
       case "reviews":
-        return <ReviewByReceipt />
+        return <Reviews customerId={customerId} />
       default:
         return null
     }
