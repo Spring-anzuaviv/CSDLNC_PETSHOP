@@ -63,6 +63,31 @@ export const confirmAppointment = async (req, res) => {
     }
 };
 
+// TT2.1: Hủy lịch hẹn
+export const cancelAppointment = async (req, res) => {
+    try {
+        const { appointmentId } = req.params;
+        const { lyDoHuy } = req.body;
+        const maNhanVien = req.user?.maNhanVien || req.user?.id;
+
+        const pool = await poolPromise;
+        const result = await pool.request()
+            .input("MaLichHen", sql.Char(10), appointmentId.trim())
+            .input("MaNhanVien", sql.Char(10), maNhanVien)
+            .input("LyDoHuy", sql.NVarChar(200), lyDoHuy || null)
+            .execute("sp_Reception_CancelAppointment");
+
+        if (result.recordset[0]?.RowsAffected > 0) {
+            res.json({ success: true, message: "Hủy lịch hẹn thành công" });
+        } else {
+            res.status(404).json({ success: false, message: "Không tìm thấy lịch hẹn" });
+        }
+    } catch (err) {
+        console.error("❌ Lỗi hủy lịch:", err);
+        res.status(500).json({ success: false, message: err.message || "Lỗi server" });
+    }
+};
+
 // TT3: Tra cứu khách hàng
 export const searchCustomer = async (req, res) => {
     try {
@@ -220,66 +245,6 @@ export const createMedicalTicket = async (req, res) => {
     } catch (err) {
         console.error("❌ Lỗi tạo phiếu khám:", err);
         res.status(500).json({ success: false, message: err.message || "Lỗi server" });
-    }
-};
-
-// TT2.1: Hủy lịch hẹn
-export const cancelAppointment = async (req, res) => {
-    try {
-        const { appointmentId } = req.params;
-        const { lyDoHuy } = req.body;
-        const maNhanVien = req.user?.maNhanVien || req.user?.id;
-
-        const pool = await poolPromise;
-        const result = await pool.request()
-            .input("MaLichHen", sql.Char(10), appointmentId.trim())
-            .input("MaNhanVien", sql.Char(10), maNhanVien)
-            .input("LyDoHuy", sql.NVarChar(200), lyDoHuy || null)
-            .execute("sp_Reception_CancelAppointment");
-
-        if (result.recordset[0]?.RowsAffected > 0) {
-            res.json({ success: true, message: "Hủy lịch hẹn thành công" });
-        } else {
-            res.status(404).json({ success: false, message: "Không tìm thấy lịch hẹn" });
-        }
-    } catch (err) {
-        console.error("❌ Lỗi hủy lịch:", err);
-        res.status(500).json({ success: false, message: err.message || "Lỗi server" });
-    }
-};
-
-// BH1: Lập phiếu mua hàng
-export const createPurchaseReceipt = async (req, res) => {
-    try {
-        const { maKhachHang, sanPhamList } = req.body;
-        const maNhanVien = req.user.maNhanVien;
-        const maChiNhanh = req.user.maChiNhanh;
-
-        if (!sanPhamList || sanPhamList.length === 0) {
-            return res.status(400).json({
-                success: false,
-                message: "Vui lòng chọn ít nhất 1 sản phẩm"
-            });
-        }
-
-        const pool = await poolPromise;
-        const result = await pool
-            .request()
-            .input("MaKhachHang", sql.Char(10), maKhachHang)
-            .input("MaChiNhanh", sql.Char(10), maChiNhanh)
-            .input("MaNhanVien", sql.Char(10), maNhanVien)
-            .input("SanPhamList", sql.NVarChar(sql.MAX), JSON.stringify(sanPhamList))
-            .output("MaPhieuOut", sql.Char(10))
-            .execute("sp_Sales_CreatePurchaseReceipt");
-
-        res.json({
-            success: true,
-            message: "Tạo phiếu mua hàng thành công",
-            data: result.recordset[0]
-        });
-    } catch (err) {
-        console.error("❌ Lỗi:", err);
-        res.status(500).json({ success: false, message: "Lỗi server" });
     }
 };
 
@@ -520,6 +485,8 @@ export const addLoyaltyPointsByInvoice = async (req, res) => {
     }
 };
 
+
+//Tạo hoa đơn
 export const createFinalInvoice = async (req, res) => {
     try {
         const { maKhachHang, hinhThucThanhToan, giamGia, listPhieu } = req.body;

@@ -19,7 +19,6 @@ import {
     addLoyaltyPointsByInvoice,
     createFinalInvoice
 } from '../controllers/receptionController.js';
-import { createPurchaseReceipt } from '../controllers/receptionController.js';
 import {
     getProductDetails,
     getVaccineDetails,
@@ -65,8 +64,6 @@ router.post('/appointments/:appointmentId/create-ticket', createTicketFromAppoin
 
 // TT7: Tạo phiếu khám từ lịch hẹn ← MỚI
 router.post('/appointments/:appointmentId/medical-ticket', authMiddleware, createMedicalTicket);
-
-router.post('/purchase-receipts', createPurchaseReceipt);
 
 router.get("/:id/products", getProductDetails);
 
