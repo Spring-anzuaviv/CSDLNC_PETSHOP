@@ -474,8 +474,8 @@ export const getBranchInventoryStats = async (req, res) => {
 export const createPrescription = async (req, res) => {
     try {
         const { branchId } = req.params;
-        // Dữ liệu từ Frontend gửi lên
-        const { maPhieuKham, ngayLap, GhiChu, danhSachThuoc } = req.body;
+        // 1. Nhận thêm tongTienThuoc từ Frontend
+        const { maPhieuKham, ngayLap, GhiChu, danhSachThuoc, tongTienThuoc } = req.body;
 
         // Validate dữ liệu cơ bản
         if (!maPhieuKham || !danhSachThuoc || !Array.isArray(danhSachThuoc) || danhSachThuoc.length === 0) {
@@ -484,8 +484,7 @@ export const createPrescription = async (req, res) => {
 
         const pool = await poolPromise;
 
-        // Chuyển mảng thuốc thành chuỗi JSON để gửi xuống SQL Procedure
-        // Ví dụ: '[{"MaThuoc":"T001","SoLuong":2}, ...]'
+        // Chuyển mảng thuốc thành chuỗi JSON
         const jsonThuoc = JSON.stringify(danhSachThuoc);
 
         await pool.request()
@@ -493,15 +492,25 @@ export const createPrescription = async (req, res) => {
             .input('NgayLap', sql.Date, ngayLap || new Date())
             .input('GhiChu', sql.NText, GhiChu || "")
             .input('MaChiNhanh', sql.Char(10), branchId)
-            .input('DanhSachThuoc', sql.NVarChar(sql.MAX), jsonThuoc) // Quan trọng: Gửi JSON
-            .execute('SP_BacSi_TaoToaThuoc'); // Gọi đúng tên Procedure mới
+            .input('DanhSachThuoc', sql.NVarChar(sql.MAX), jsonThuoc)
+
+            // 👇👇👇 BỔ SUNG DÒNG NÀY ĐỂ HẾT LỖI 👇👇👇
+            .input('TongTienThuoc', sql.Decimal(18, 0), tongTienThuoc)
+
+            .execute('SP_BacSi_TaoToaThuoc');
 
         res.json({ message: "Tạo toa thuốc thành công!" });
 
     } catch (error) {
         console.error("Lỗi tạo toa thuốc:", error);
-        // Trả về lỗi chi tiết (ví dụ: kho hết hàng)
-        res.status(500).json({ error: "Lỗi khi tạo toa thuốc", details: error.message });
+
+        // Xử lý thông báo lỗi thân thiện hơn
+        let message = error.message;
+        if (message.includes("Phiếu khám này ĐÃ CÓ toa thuốc")) {
+            return res.status(400).json({ error: "Phiếu này đã có toa thuốc rồi." });
+        }
+
+        res.status(500).json({ error: "Lỗi khi tạo toa thuốc", details: message });
     }
 };
 
