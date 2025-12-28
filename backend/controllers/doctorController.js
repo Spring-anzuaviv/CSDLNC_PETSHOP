@@ -93,20 +93,60 @@ export const getExamRecordDetail = async (req, res) => {
     }
 };
 
-// 5. Tạo toa thuốc
-// SP: sp_TaoToaThuoc
+// 5. Tạo toa thuốc (ĐÃ CẬP NHẬT LOGIC MỚI)
+// SP: SP_BacSi_TaoToaThuoc
 export const createPrescription = async (req, res) => {
     try {
-        const { maPhieuKham, ghiChu } = req.body;
-        const pool = await poolPromise;
-        await pool.request()
-            .input("MaPhieuKham", sql.Char(10), maPhieuKham)
-            .input("GhiChu", sql.NVarChar(sql.MAX), ghiChu)
-            .execute("sp_TaoToaThuoc");
+        // 1. Lấy đủ dữ liệu từ Frontend gửi lên
+        // (Lưu ý: 'danhSachThuoc' là Array, 'tongTienThuoc' là số)
+        const { maPhieuKham, ghiChu, maChiNhanh, tongTienThuoc, danhSachThuoc } = req.body;
 
-        res.json({ success: true, message: "Tạo toa thuốc thành công!" });
+        // Log kiểm tra dữ liệu nhận được
+        console.log("📍 API Tạo Toa - Data:", { maPhieuKham, maChiNhanh, tongTienThuoc, soThuoc: danhSachThuoc?.length });
+
+        // Validate cơ bản
+        if (!danhSachThuoc || danhSachThuoc.length === 0) {
+            return res.status(400).json({ success: false, message: "Danh sách thuốc không được để trống" });
+        }
+
+        // 2. Chuyển Array thuốc thành JSON String
+        // SQL Server cần chuỗi JSON để dùng hàm OPENJSON
+        const jsonThuoc = JSON.stringify(danhSachThuoc);
+
+        const pool = await poolPromise;
+
+        // 3. Gọi Stored Procedure với đủ tham số
+        const result = await pool.request()
+            .input("MaPhieuKham", sql.Char(10), maPhieuKham)
+            .input("NgayLap", sql.Date, new Date())        // Lấy ngày hiện tại
+            .input("GhiChu", sql.NText, ghiChu)            // Dùng NText khớp với SQL
+            .input("MaChiNhanh", sql.Char(10), maChiNhanh) // Để trừ kho đúng chỗ
+            .input("DanhSachThuoc", sql.NVarChar(sql.MAX), jsonThuoc) // Truyền chuỗi JSON
+            .input("TongTienThuoc", sql.Decimal(14, 2), tongTienThuoc)// Truyền tổng tiền
+            .execute("SP_BacSi_TaoToaThuoc");              // Tên SP chuẩn trong SQL
+
+        // 4. Lấy mã toa mới từ kết quả trả về của SQL
+        const newID = result.recordset[0]?.NewPrescriptionID;
+
+        res.json({
+            success: true,
+            message: "Tạo toa thuốc thành công!",
+            maToa: newID
+        });
+
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error("❌ Lỗi tạo toa thuốc:", err.message);
+
+        // Xử lý các lỗi logic từ SQL ném ra (THROW 51000)
+        let message = err.message;
+        if (message.includes("Phiếu khám này ĐÃ CÓ toa thuốc")) {
+            return res.status(400).json({ success: false, message: "Phiếu này đã có toa thuốc rồi." });
+        }
+        if (message.includes("Số lượng thuốc trong kho không đủ")) {
+            return res.status(400).json({ success: false, message: "Kho thuốc không đủ hàng để kê toa này." });
+        }
+
+        res.status(500).json({ success: false, message: "Lỗi Server: " + message });
     }
 };
 

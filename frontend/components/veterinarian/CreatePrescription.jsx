@@ -95,11 +95,20 @@ export default function CreatePrescription({ branchId, maPhieuKham, onClose, onS
 
         setLoading(true);
         try {
+            // 1. Tính tổng tiền tại Frontend (Logic cũ của bạn - OK)
+            const totalAmount = selectedMedicines.reduce((sum, i) => sum + (i.GiaThuoc * (i.SoLuongKe || 0)), 0);
+
+            // 2. Tạo Payload (SỬA Ở ĐÂY)
             const payload = {
-                maPhieuKham,
+                maPhieuKham: maPhieuKham,
                 ngayLap: new Date().toISOString().split('T')[0],
-                GhiChu: note,
-                danhSachThuoc: selectedMedicines.map(m => ({ MaThuoc: m.MaThuoc, SoLuong: m.SoLuongKe }))
+                ghiChu: note, // Backend sẽ hứng biến 'ghiChu'
+                maChiNhanh: branchId, // <--- THÊM MỚI: Bắt buộc để SQL trừ kho
+                tongTienThuoc: totalAmount, // <--- THÊM MỚI: Gửi tổng tiền xuống
+                danhSachThuoc: selectedMedicines.map(m => ({
+                    MaThuoc: m.MaThuoc,
+                    SoLuong: parseInt(m.SoLuongKe) // Đảm bảo là số nguyên
+                }))
             };
 
             const res = await fetch(`http://localhost:5000/api/branches/${branchId.trim()}/prescription`, {
