@@ -1,58 +1,35 @@
 use PetShop
+go
 CREATE OR ALTER PROCEDURE SP_ThongKeTungChiNhanh
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    ;WITH NV AS (
-        SELECT MaChiNhanh, COUNT(*) AS SoNhanVien
-        FROM NHANVIEN
-        GROUP BY MaChiNhanh
-    ),
-    P AS (
-        SELECT MaChiNhanh, COUNT(*) AS SoPhieuDichVu
-        FROM PHIEU
-        GROUP BY MaChiNhanh
-    ),
-    H AS (
-        SELECT P.MaChiNhanh, COUNT(DISTINCT H.MaHoaDon) AS SoHoaDon
-        FROM PHIEU P
-        JOIN HOADON H ON H.MaHoaDon = P.MaHoaDon
-        GROUP BY P.MaChiNhanh
-    ),
-    DG_NV AS (
-        SELECT NV.MaChiNhanh, AVG(DN.DiemDanhGia) AS TyLeDanhGiaNhanVien
-        FROM NHANVIEN NV
-        JOIN DANHGIA_NHANVIEN DN ON DN.MaNhanVien = NV.MaNhanVien
-        GROUP BY NV.MaChiNhanh
-    ),
-    DG_P AS (
-        SELECT P.MaChiNhanh, AVG(DP.DiemChatLuong) AS TyLeDanhGiaPhieu
-        FROM PHIEU P
-        JOIN DANHGIA DP ON DP.MaPhieu = P.MaPhieu
-        GROUP BY P.MaChiNhanh
-    )
-    SELECT
+    SELECT 
         C.MaChiNhanh,
         C.TenChiNhanh,
-        ISNULL(NV.SoNhanVien,0) AS SoNhanVien,
-        ISNULL(P.SoPhieuDichVu,0) AS SoPhieuDichVu,
-        ISNULL(H.SoHoaDon,0) AS SoHoaDon,
-        CAST(
-            ISNULL(P.SoPhieuDichVu * 1.0 / NULLIF(H.SoHoaDon,0),0)
-            AS DECIMAL(10,2)
-        ) AS SoDichVu_HoaDonTB,
-        CAST(ISNULL(DG_NV.TyLeDanhGiaNhanVien,0) AS DECIMAL(5,2)) AS TyLeDanhGiaNhanVien,
-        CAST(ISNULL(DG_P.TyLeDanhGiaPhieu,0) AS DECIMAL(5,2)) AS TyLeDanhGiaPhieu
+        ISNULL(COUNT(DISTINCT NV.MaNhanVien),0) AS SoNhanVien,
+        ISNULL(COUNT(DISTINCT P.MaPhieu),0) AS SoPhieuDichVu,
+        ISNULL(COUNT(DISTINCT H.MaHoaDon),0) AS SoHoaDon,
+        -- Phiếu/Hóa đơn TB: nếu Hóa đơn = 0 thì chia cho 1, NULL = 0
+        CAST(ISNULL(COUNT(DISTINCT P.MaPhieu) * 1.0 / NULLIF(COUNT(DISTINCT H.MaHoaDon),0), 
+                    COUNT(DISTINCT P.MaPhieu) * 1.0 / 1) AS DECIMAL(10,2)) AS SoDichVu_HoaDonTB,
+        -- Điểm đánh giá trung bình nhân viên
+        CAST(ISNULL(AVG(DN.DiemDanhGia),0) AS DECIMAL(5,2)) AS TyLeDanhGiaNhanVien,
+        -- Điểm đánh giá trung bình phiếu
+        CAST(ISNULL(AVG(DP.DiemChatLuong),0) AS DECIMAL(5,2)) AS TyLeDanhGiaPhieu
     FROM CHINHANH C
-    LEFT JOIN NV ON NV.MaChiNhanh = C.MaChiNhanh
-    LEFT JOIN P ON P.MaChiNhanh = C.MaChiNhanh
-    LEFT JOIN H ON H.MaChiNhanh = C.MaChiNhanh
-    LEFT JOIN DG_NV ON DG_NV.MaChiNhanh = C.MaChiNhanh
-    LEFT JOIN DG_P ON DG_P.MaChiNhanh = C.MaChiNhanh
+    LEFT JOIN NHANVIEN NV ON NV.MaChiNhanh = C.MaChiNhanh
+    LEFT JOIN PHIEU P ON P.MaChiNhanh = C.MaChiNhanh
+    LEFT JOIN HOADON H ON H.MaHoaDon = P.MaHoaDon
+    LEFT JOIN DANHGIA_NHANVIEN DN ON DN.MaNhanVien = NV.MaNhanVien
+    LEFT JOIN DANHGIA DP ON DP.MaPhieu = P.MaPhieu -- giả sử bảng này lưu đánh giá phiếu
+    GROUP BY C.MaChiNhanh, C.TenChiNhanh
     ORDER BY C.TenChiNhanh;
 END
 GO
+
+
 
 CREATE OR ALTER PROCEDURE SP_ThongKeTongQuan_HeThong
 AS
@@ -177,7 +154,6 @@ BEGIN
     VALUES(@MaSanPham, @Now, NULL, @GiaMoi);
 END
 GO
-exec SP_DieuChinhGiaSanPham 'SP001', 1000
 select * from SANPHAM
 CREATE OR ALTER PROCEDURE SP_DieuChinhGiaThuoc
     @MaThuoc CHAR(10),
@@ -318,51 +294,3 @@ BEGIN
 	ORDER BY nv.MaNhanVien
 END
 
-
-CREATE OR ALTER PROCEDURE SP_CapNhatHangHoiVien
-AS
-BEGIN
-    BEGIN TRY
-        
-        -- 1. Lên hạng VIP: chi tiêu >= 12.000.000
-        UPDATE THEHOIVIEN
-        SET Cap = N'VIP'
-        WHERE ChiTieuTrenNam >= 12000000 
-        
-        -- 2. Giữ VIP nếu chi tiêu >= 8.000.000 và < 12.000.000
-        UPDATE THEHOIVIEN
-        SET Cap = N'VIP'
-        WHERE Cap = N'VIP' AND ChiTieuTrenNam >= 8000000 AND ChiTieuTrenNam < 12000000;
-        
-        -- 3. Hạ VIP xuống Thân thiết nếu chi tiêu từ 5.000.000 - 7.999.999
-        UPDATE THEHOIVIEN
-        SET Cap = N'Thân thiết'
-        WHERE Cap = N'VIP' AND ChiTieuTrenNam >= 5000000 AND ChiTieuTrenNam < 8000000;
-        
-        -- 4. Lên hạng Thân thiết nếu chi tiêu >= 5.000.000 và chưa phải VIP
-        UPDATE THEHOIVIEN
-        SET Cap = N'Thân thiết'
-        WHERE ChiTieuTrenNam >= 5000000 AND Cap NOT IN (N'VIP', N'Thân thiết');
-        
-        -- 5. Giữ Thân thiết nếu chi tiêu >= 3.000.000
-        UPDATE THEHOIVIEN
-        SET Cap = N'Thân thiết'
-        WHERE Cap = N'Thân thiết' AND ChiTieuTrenNam >= 3000000 AND ChiTieuTrenNam < 5000000;
-        
-        -- 6. Hạ Thân thiết xuống Cơ bản nếu chi tiêu < 3.000.000
-        UPDATE THEHOIVIEN
-        SET Cap = N'Cơ bản'
-        WHERE Cap = N'Thân thiết' AND ChiTieuTrenNam < 3000000;
-        
-        -- 7. Hạ VIP xuống Cơ bản nếu chi tiêu < 5.000.000
-        UPDATE THEHOIVIEN
-        SET Cap = N'Cơ bản'
-        WHERE Cap = N'VIP' AND ChiTieuTrenNam < 5000000;
-        
-        PRINT N'Cập nhật hạng hội viên thành công!'
-    END TRY
-    BEGIN CATCH
-        PRINT N'Lỗi: ' + ERROR_MESSAGE()
-    END CATCH
-END
-GO
