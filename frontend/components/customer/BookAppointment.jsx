@@ -145,7 +145,13 @@ export default function BookAppointment() {
             // Try manual parse if strictly HH:mm:ss
             const [h, m, s] = String(input).split(':');
             const now = new Date();
-            now.setHours(h, m, s || 0, 0);
+            // now.setHours(h, m, s || 0, 0);
+            now.setHours(0, 0, 0, 0);
+
+            if (h !== undefined) {
+              // Use UTCHours to align with DB ISO string behavior
+              now.setUTCHours(parseInt(h), parseInt(m || 0), parseInt(s || 0), 0);
+            }
             return now;
           }
           return d;
