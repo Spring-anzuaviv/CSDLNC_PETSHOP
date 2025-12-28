@@ -187,22 +187,22 @@ END
 
 --================TÌM KIẾM + THÊM LỊCH HẸN================================================
 --partition
-IF NOT EXISTS (SELECT * FROM sys.partition_functions WHERE name = 'pf_AppointmentDate')
-BEGIN
-    CREATE PARTITION FUNCTION pf_AppointmentDate (DATETIME)
-    AS RANGE RIGHT FOR VALUES 
-    ('2020-01-01', '2021-01-01', '2022-01-01', '2023-01-01', 
-     '2024-01-01', '2025-01-01', '2026-01-01', '2027-01-01');
-END
-GO
+-- IF NOT EXISTS (SELECT * FROM sys.partition_functions WHERE name = 'pf_AppointmentDate')
+-- BEGIN
+--     CREATE PARTITION FUNCTION pf_AppointmentDate (DATETIME)
+--     AS RANGE RIGHT FOR VALUES 
+--     ('2020-01-01', '2021-01-01', '2022-01-01', '2023-01-01', 
+--      '2024-01-01', '2025-01-01', '2026-01-01', '2027-01-01');
+-- END
+-- GO
 
-IF NOT EXISTS (SELECT * FROM sys.partition_schemes WHERE name = 'ps_AppointmentDate')
-BEGIN
-    CREATE PARTITION SCHEME ps_AppointmentDate
-    AS PARTITION pf_AppointmentDate
-    ALL TO ([PRIMARY]);
-END
-GO
+-- IF NOT EXISTS (SELECT * FROM sys.partition_schemes WHERE name = 'ps_AppointmentDate')
+-- BEGIN
+--     CREATE PARTITION SCHEME ps_AppointmentDate
+--     AS PARTITION pf_AppointmentDate
+--     ALL TO ([PRIMARY]);
+-- END
+-- GO
 
 --sp
 DROP PROCEDURE IF EXISTS sp_SearchAppointmentsByService
@@ -257,32 +257,6 @@ END
 GO
 
 -- thêm lịch hẹn
-DROP TRIGGER IF EXISTS TG_Check_GioHen_Trong_GioLamViec_v2
-GO
-CREATE OR ALTER TRIGGER TG_Check_GioHen_Trong_GioLamViec_v2
-ON LICHHEN
-AFTER INSERT, UPDATE
-AS
-BEGIN
-    SET NOCOUNT ON;
-    IF EXISTS (
-        SELECT 1 
-        FROM Inserted i
-        JOIN CHINHANH c ON i.MaChiNhanh = c.MaChiNhanh
-        WHERE 
-            CAST(i.NgayGioHen AS TIME) < CAST(c.ThoiGianMo AS TIME)
-            OR 
-            CAST(i.NgayGioHen AS TIME) > CAST(c.ThoiGianDong AS TIME)
-    )
-    BEGIN
-        -- Error message matching what Frontend expects
-        RAISERROR (N'Lỗi: Giờ hẹn phải nằm trong khoảng thời gian làm việc của chi nhánh.', 16, 1);
-        ROLLBACK TRANSACTION;
-        RETURN;
-    END
-END
-GO
-
 --index
 IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_THUCUNG_Customer' AND object_id = OBJECT_ID('THUCUNG'))
 BEGIN
@@ -383,7 +357,6 @@ GO
 
 --sp -- tra cứu lịch bác sĩ
 GO
-
 IF OBJECT_ID('sp_GetDoctorsByBranch', 'P') IS NOT NULL DROP PROC sp_GetDoctorsByBranch
 GO
 CREATE PROCEDURE sp_GetDoctorsByBranch
@@ -1035,11 +1008,13 @@ END
 GO
 
 -- 4. Indexes
+DROP INDEX IDX_SANPHAM_TenHang ON SANPHAM;
+GO
 IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IDX_SANPHAM_TenHang' AND object_id = OBJECT_ID('SANPHAM'))
 BEGIN
     CREATE NONCLUSTERED INDEX IDX_SANPHAM_TenHang 
 	ON SANPHAM(TenHang)
-	INCLUDE (MaSanPham, GiaBan);
+	INCLUDE (GiaBan);
 END
 GO
 

@@ -639,33 +639,38 @@ VALUES
 ('CN09','SP00000001',13), ('CN09','SP00000004',12), ('CN09','SP00000005',32), ('CN09','SP00000010',8),  ('CN09','SP00000014',18),
 ('CN09','SP00000018',24), ('CN09','SP00000020',10), ('CN09','SP00000023',16), ('CN09','SP00000026',27), ('CN09','SP00000029',30);
 
+
+
+
+-- 3) Insert lại bảng DANHGIA nhưng BỎ dòng DG00000020 (PH00000030)
 INSERT INTO DANHGIA (MaDanhGia, DiemChatLuong, MucDoHaiLong, BinhLuan, MaKhachHang, MaPhieu)
 VALUES
-('DG00000001', 5, N'Hài lòng',     N'Bác sĩ tư vấn rõ ràng',              'KH00000001', 'PH00000001'),
-('DG00000002', 4, N'Hài lòng',     N'Nhân viên nhiệt tình',               'KH00000001', 'PH00000002'),
-('DG00000003', 3, N'Bình thường',  N'Chờ hơi lâu',                        'KH00000001', 'PH00000003'),
-('DG00000004', 5, N'Hài lòng',     N'Dịch vụ tốt, sẽ quay lại',           'KH00000002', 'PH00000004'),
-('DG00000005', 2, N'Không hài lòng',N'Có vấn đề khi đặt lịch',            'KH00000002', 'PH00000005'),
-('DG00000006', 3, N'Bình thường',  N'Ổn nhưng cần cải thiện tốc độ',      'KH00000003', 'PH00000006'),
-('DG00000007', 5, N'Hài lòng',     N'Khám nhanh và kỹ',                   'KH00000003', 'PH00000007'),
-('DG00000008', 3, N'Bình thường',  N'Nhắc lịch ok',                       'KH00000003', 'PH00000008'),
-('DG00000009', 4, N'Hài lòng',     N'Tư vấn ổn',                          'KH00000003', 'PH00000009'),
-('DG00000010', 5, N'Hài lòng',     N'Phòng khám sạch sẽ',                 'KH00000004', 'PH00000010'),
+('DG00000001', 5, N'Hài lòng',      N'Bác sĩ tư vấn rõ ràng',               'KH00000001', 'PH00000001'),
+('DG00000002', 4, N'Hài lòng',      N'Nhân viên nhiệt tình',                'KH00000001', 'PH00000002'),
+('DG00000003', 3, N'Bình thường',   N'Chờ hơi lâu',                         'KH00000001', 'PH00000003'),
+('DG00000004', 5, N'Hài lòng',      N'Dịch vụ tốt, sẽ quay lại',            'KH00000002', 'PH00000004'),
+('DG00000005', 2, N'Không hài lòng',N'Có vấn đề khi đặt lịch',              'KH00000002', 'PH00000005'),
+('DG00000006', 3, N'Bình thường',   N'Ổn nhưng cần cải thiện tốc độ',       'KH00000003', 'PH00000006'),
+('DG00000007', 5, N'Hài lòng',      N'Khám nhanh và kỹ',                    'KH00000003', 'PH00000007'),
+('DG00000008', 3, N'Bình thường',   N'Nhắc lịch ok',                        'KH00000003', 'PH00000008'),
+('DG00000009', 4, N'Hài lòng',      N'Tư vấn ổn',                           'KH00000003', 'PH00000009'),
+('DG00000010', 5, N'Hài lòng',      N'Phòng khám sạch sẽ',                  'KH00000004', 'PH00000010'),
 
-('DG00000011', 5, N'Hài lòng',     N'Tiêm nhẹ nhàng, thú cưng không sợ',  'KH00000005', 'PH00000011'),
-('DG00000012', 4, N'Hài lòng',     N'Hướng dẫn chăm sóc sau tiêm rõ',     'KH00000006', 'PH00000015'),
-('DG00000013', 3, N'Bình thường',  N'Giá hơi cao',                        'KH00000005', 'PH00000012'),
-('DG00000014', 4, N'Hài lòng',     N'Nhắc lịch tái tiêm tốt',             'KH00000005', 'PH00000013'),
-('DG00000015', 3, N'Bình thường',  N'Chờ tới lượt hơi lâu',               'KH00000007', 'PH00000016'),
+('DG00000011', 5, N'Hài lòng',      N'Tiêm nhẹ nhàng, thú cưng không sợ',   'KH00000005', 'PH00000011'),
+('DG00000012', 4, N'Hài lòng',      N'Hướng dẫn chăm sóc sau tiêm rõ',      'KH00000006', 'PH00000015'),
+('DG00000013', 3, N'Bình thường',   N'Giá hơi cao',                         'KH00000005', 'PH00000012'),
+('DG00000014', 4, N'Hài lòng',      N'Nhắc lịch tái tiêm tốt',              'KH00000005', 'PH00000013'),
+('DG00000015', 3, N'Bình thường',   N'Chờ tới lượt hơi lâu',                'KH00000007', 'PH00000016'),
 
-('DG00000016', 4, N'Hài lòng',     N'Mua hàng nhanh',                     'KH00000001', 'PH00000021'),
-('DG00000017', 5, N'Hài lòng',     N'Nhân viên tư vấn đúng nhu cầu',      'KH00000002', 'PH00000022'),
-('DG00000018', 3, N'Bình thường',  N'Thanh toán hơi chậm',                'KH00000003', 'PH00000023'),
-('DG00000019', 4, N'Hài lòng',     N'Hàng đúng mô tả',                    'KH00000004', 'PH00000024'),
-('DG00000020', 5, N'Hài lòng',     N'Đóng gói cẩn thận',                   'KH00000010', 'PH00000030');
+('DG00000016', 4, N'Hài lòng',      N'Mua hàng nhanh',                      'KH00000001', 'PH00000021'),
+('DG00000017', 5, N'Hài lòng',      N'Nhân viên tư vấn đúng nhu cầu',       'KH00000002', 'PH00000022'),
+('DG00000018', 3, N'Bình thường',   N'Thanh toán hơi chậm',                 'KH00000003', 'PH00000023'),
+('DG00000019', 4, N'Hài lòng',      N'Hàng đúng mô tả',                     'KH00000004', 'PH00000024');
+-- (đã bỏ DG00000020 - PH00000030)
 
+
+-- 4) Insert lại DANHGIA_NHANVIEN nhưng CHẶN DG00000020 để chắc chắn
 INSERT INTO DANHGIA_NHANVIEN (MaNhanVien, MaDanhGia, DiemDanhGia, NhanXet)
--- Chấm NV Tiếp tân/Bán hàng (luôn có trong PHIEU của bạn)
 SELECT 
     p.MaNhanVienTiepTan_BanHang AS MaNhanVien,
     d.MaDanhGia,
@@ -683,9 +688,9 @@ SELECT
     END AS NhanXet
 FROM DANHGIA d
 JOIN PHIEU p ON p.MaPhieu = d.MaPhieu
-WHERE p.MaNhanVienTiepTan_BanHang IS NOT NULL;
+WHERE p.MaNhanVienTiepTan_BanHang IS NOT NULL
+  AND d.MaDanhGia <> 'DG00000020';
 
--- Chấm NV Bác sĩ (chỉ có ở Khám bệnh / Tiêm phòng)
 INSERT INTO DANHGIA_NHANVIEN (MaNhanVien, MaDanhGia, DiemDanhGia, NhanXet)
 SELECT 
     p.MaNhanVienBacSi AS MaNhanVien,
@@ -698,7 +703,9 @@ SELECT
     END AS NhanXet
 FROM DANHGIA d
 JOIN PHIEU p ON p.MaPhieu = d.MaPhieu
-WHERE p.MaNhanVienBacSi IS NOT NULL;
+WHERE p.MaNhanVienBacSi IS NOT NULL
+  AND d.MaDanhGia <> 'DG00000020';
+
 
 
 select * from THEHOIVIEN
@@ -714,6 +721,16 @@ select * from VACXIN
 select * from GOITIEM_VACXIN
 select * from HOADON
 select * from PHIEU
+where TrangThaiPhieu = N'Đã thanh toán'
 select * from PHIEUMUAHANG
 select * from DANHGIA
 select * from DANHGIA_NHANVIEN
+
+-- 1) Xóa dòng chi tiết NV của DG00000020 (nếu đã lỡ insert)
+DELETE FROM DANHGIA_NHANVIEN
+WHERE MaDanhGia = 'DG00000020';
+
+-- 2) Xóa dòng DANHGIA có PH00000030 / DG00000020 (xóa theo MaPhieu cho chắc)
+DELETE FROM DANHGIA
+WHERE MaPhieu = 'PH00000007'
+   OR MaDanhGia = 'DG00000020';

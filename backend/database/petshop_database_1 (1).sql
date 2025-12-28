@@ -334,6 +334,9 @@ CREATE TABLE PHIEU
 	CONSTRAINT FK_PHIEU_NHANVIENTIEPTAN_BANHANG FOREIGN KEY (MaNhanVienTiepTan_BanHang) REFERENCES NHANVIEN (MaNhanVien),
 	CONSTRAINT FK_PHIEU_KHACHHANG FOREIGN KEY (MaKhachHang) REFERENCES KHACHHANG (MaKhachHang)
 );
+ALTER TABLE PHIEU
+ADD CONSTRAINT CK_PHIEU_TrangThaiPhieu
+CHECK (TrangThaiPhieu IN (N'Mới', N'Đang xử lý', N'Đã thanh toán'));
 
 --Bang PHIEUKHAMBENH
 CREATE TABLE PHIEUKHAMBENH
@@ -407,6 +410,16 @@ CREATE TABLE CHITIETPHIEUTIEM
 	CONSTRAINT FK_CHITIETPHIEUTIEM_VACXIN FOREIGN KEY (MaVacXin) REFERENCES VACXIN (MaVacXin)
 );
 
+ALTER TABLE CHITIETPHIEUTIEM
+ADD CONSTRAINT CK_CHITIETPHIEUTIEM_TrangThaiTiem
+CHECK (TrangThaiTiem IN (N'Chưa tiêm', N'Đã tiêm'));
+
+SELECT 
+    cc.name AS ConstraintName,
+    cc.definition
+FROM sys.check_constraints cc
+JOIN sys.objects o ON cc.parent_object_id = o.object_id
+WHERE o.name = 'CHITIETPHIEUTIEM';
 
 
 --Bang PHIEUMUAHANG
@@ -438,7 +451,6 @@ CREATE TABLE PHIEUMUAHANG_SANPHAM
 -- =================================================================
 -- CÁC BẢNG ĐÁNH GIÁ VÀ KHUYẾN MÃI
 -- =================================================================
-
 --BANG DANHGIA
 CREATE TABLE DANHGIA
 (
@@ -487,7 +499,9 @@ CREATE TABLE KHUYENMAI
 	CONSTRAINT FK_KHUYENMAI_KHACHHANG FOREIGN KEY (MaKhachHang) REFERENCES KHACHHANG (MaKhachHang)
 );
 
-
+ALTER TABLE KHUYENMAI
+ADD CONSTRAINT CK_KHUYENMAI_TrangThai
+CHECK (TrangThai IN (N'Chưa sử dụng', N'Đã sử dụng'));
 
 -- =================================================================
 -- CÁC BẢNG LỊCH SỬ NHÂN SỰ
