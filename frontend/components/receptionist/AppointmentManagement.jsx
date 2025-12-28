@@ -5,12 +5,10 @@ import { formatDateTime } from "@/lib/utils"
 
 export default function AppointmentManagement() {
   const [appointments, setAppointments] = useState([])
-  const [loading, setLoading] = useState(true)
   const [filterDate, setFilterDate] = useState("")
   const [showCancelModal, setShowCancelModal] = useState(false)
   const [selectedAppointment, setSelectedAppointment] = useState(null)
   const [cancelReason, setCancelReason] = useState("")
-  const API_BASE_URL = "http://localhost:5000/api";
 
   // 1. Hàm lấy danh sách lịch hẹn từ API
   const fetchAppointments = useCallback(async () => {
@@ -129,9 +127,10 @@ export default function AppointmentManagement() {
   };
 
   // Hủy lịch hẹn
-  const handleCancelAppointment = (appointment) => {
-    setSelectedAppointment(appointment);
-    setShowCancelModal(true);
+  const handleCancelClick = (row) => {
+    setSelectedAppointment(row.MaLichHen);
+    setCancelReason(""); // Reset lý do
+    setShowCancelModal(true); // Mở modal
   };
 
   const confirmCancelAppointment = async (appointmentID) => {
@@ -254,10 +253,51 @@ export default function AppointmentManagement() {
                   </button>
                 </div>
             )}
+            {row.TrangThai !== "Hủy" && row.TrangThai !== "Đã đến" && (
+                <button
+                    onClick={() => handleCancelClick(row)}
+                    className="px-3 py-1 bg-destructive text-white text-xs rounded hover:opacity-80"
+                >
+                  Hủy
+                </button>
+            )}
 
           </div>
         )}
       />
+      {showCancelModal && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div className="bg-card w-full max-w-md p-6 rounded-lg shadow-xl border border-border">
+              <h3 className="text-xl font-bold mb-4">Xác nhận hủy lịch hẹn</h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                Mã lịch: <span className="font-mono font-bold text-foreground">{selectedAppointment}</span>
+              </p>
+
+              <label className="block text-sm font-medium mb-2">Lý do hủy:</label>
+              <textarea
+                  className="w-full p-2 border border-border rounded bg-background min-h-[100px] mb-4 text-sm text-foreground"
+                  placeholder="Nhập lý do khách hàng muốn hủy..."
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+              />
+
+              <div className="flex gap-2">
+                <button
+                    onClick={() => confirmCancelAppointment(selectedAppointment)}
+                    className="flex-1 py-2 bg-destructive text-white rounded hover:opacity-90 font-medium"
+                >
+                  Xác nhận hủy
+                </button>
+                <button
+                    onClick={() => setShowCancelModal(false)}
+                    className="flex-1 py-2 bg-muted text-foreground rounded hover:opacity-80"
+                >
+                  Đóng
+                </button>
+              </div>
+            </div>
+          </div>
+      )}
     </div>
   )
 }
