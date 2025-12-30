@@ -1729,8 +1729,6 @@ CREATE NONCLUSTERED INDEX IX_LICHHEN_MaCN_NgayHen_TrangThai
 ON LICHHEN (MaChiNhanh, NgayGioHen, TrangThai)
 INCLUDE (MaKhachHang, MaThuCung, MaNhanVien);
 GO
-
-
 -- Trên bảng gốc
 DROP INDEX IF EXISTS IX_SANPHAM_TenHang_MaSP
 ON SANPHAM;
@@ -2348,7 +2346,7 @@ BEGIN
            COUNT(*) AS SoLuong,
            SUM(TongTienDichVu) AS TongTien
     FROM PHIEU
-    WHERE (@MaChiNhanh IS NULL OR MaChiNhanh = @MaChiNhanh)
+    WHERE (@MaChiNhanh IS NULL OR MaChiNhanh = @MaChiNhanh) 
     GROUP BY LoaiDichVu;
 END;
 GO
@@ -2365,8 +2363,6 @@ BEGIN
     WHERE (@MaChiNhanh IS NULL OR MaChiNhanh = @MaChiNhanh)
 END;
 GO
-
-
 
 CREATE OR ALTER PROCEDURE SP_CN_TimKiemThuoc
     @MaChiNhanh CHAR(10),
@@ -2498,18 +2494,21 @@ CREATE OR ALTER PROCEDURE SP_CN_ThongKeDoanhThuTheoDichVu
 	@MaChiNhanh CHAR(10)
 AS
 BEGIN
-    SELECT 
-        p.LoaiDichVu,
-        COUNT(p.MaPhieu) AS SoLuongPhieu,
-        SUM(p.TongTienDichVu) AS TongDoanhThu,
-        AVG(p.TongTienDichVu) AS TrungBinhDoanhThu
-    FROM PHIEU p
-    WHERE MONTH(p.NgayLap) = @Thang AND YEAR(p.NgayLap) = @Nam
-		AND (@MaChiNhanh IS NULL OR p.MaChiNhanh = @MaChiNhanh)
-    GROUP BY p.LoaiDichVu
-    ORDER BY TongDoanhThu DESC
+    DECLARE @StartDate DATE = DATEFROMPARTS(@Nam, @Thang, 1);
+	DECLARE @EndDate   DATE = DATEADD(MONTH, 1, @StartDate);
+	SELECT 
+		p.LoaiDichVu,
+		COUNT(p.MaPhieu) AS SoLuongPhieu,
+		SUM(p.TongTienDichVu) AS TongDoanhThu
+FROM PHIEU p
+WHERE p.NgayLap >= @StartDate
+	AND p.NgayLap <  @EndDate
+	AND p.TrangThaiPhieu = N'Đã thanh toán'
+GROUP BY p.LoaiDichVu
+ORDER BY TongDoanhThu DESC;
 END
 GO
+
 
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeDoanhThu6ThangGanNhat
 	@MaChiNhanh CHAR(10)
@@ -2521,10 +2520,12 @@ BEGIN
         SUM(p.TongTienDichVu) AS TongDoanhThu
     FROM PHIEU p
     WHERE p.NgayLap >= DATEADD(MONTH, -5, GETDATE()) AND (@MaChiNhanh IS NULL OR p.MaChiNhanh = @MaChiNhanh)
+	AND p.TrangThaiPhieu = N'Đã thanh toán'
     GROUP BY YEAR(p.NgayLap), MONTH(p.NgayLap)
     ORDER BY Nam DESC, Thang DESC
 END
 GO
+
 CREATE OR ALTER PROCEDURE SP_CN_ThongKeDoanhThuThang
     @Thang INT,
     @Nam INT,
@@ -2540,7 +2541,7 @@ BEGIN
         SUM(CASE WHEN p.LoaiDichVu = N'Tiêm phòng' THEN p.TongTienDichVu ELSE 0 END) AS DoanhThuTiemPhong,
         SUM(CASE WHEN p.LoaiDichVu = N'Mua hàng' THEN p.TongTienDichVu ELSE 0 END) AS DoanhThuMuaHang
     FROM PHIEU p
-    WHERE MONTH(p.NgayLap) = @Thang AND YEAR(p.NgayLap) = @Nam AND p.MaChiNhanh = @MaChiNhanh AND p.TrangThaiPhieu = N'Hoàn thành'
+    WHERE MONTH(p.NgayLap) = @Thang AND YEAR(p.NgayLap) = @Nam AND p.MaChiNhanh = @MaChiNhanh AND p.TrangThaiPhieu = N'Đã thanh toán'
 END
 GO
 
@@ -2562,59 +2563,6 @@ END
 GO
 
 
-DROP PROCEDURE IF EXISTS SP_CN_TaiKhoan_GetLoginInfo
-GO
-
-CREATE OR ALTER PROCEDURE SP_CN_TaiKhoan_GetLoginInfo
-    @TenDangNhap CHAR(10)
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    SELECT 
-        tk.TenDangNhap,
-        tk.MatKhau,
-        tk.TrangThai,
-
-        -- Thông tin khách hàng (nếu là khách)
-        kh.MaKhachHang,
-        kh.HoTenKhachHang,
-        kh.SoDienThoai,
-        kh.Email,
-        kh.CCCD,
-        kh.GioiTinh     AS KH_GioiTinh,
-        kh.NgaySinh     AS KH_NgaySinh,
-
-        -- Thông tin nhân viên (nếu là NV)
-        nv.MaNhanVien,
-        nv.HoTen        AS NV_HoTen,
-        nv.NgaySinh     AS NV_NgaySinh,
-        nv.GioiTinh     AS NV_GioiTinh,
-        nv.NgayVaoLam,
-        nv.ChucVu,
-        nv.MaChiNhanh,
-
-        -- Cột role cho FE (backend vẫn có thể tự map nếu muốn)
-        CASE 
-            WHEN nv.MaNhanVien IS NOT NULL THEN
-                CASE nv.ChucVu
-                    WHEN N'Bác sĩ'              THEN 'veterinarian'
-                    WHEN N'Tiếp tân - Bán hàng' THEN 'receptionist'
-                    WHEN N'Quản lý'             THEN 'manager'
-                    WHEN N'Giám đốc'            THEN 'director'
-                    ELSE 'unknown'
-                END
-            WHEN kh.MaKhachHang IS NOT NULL THEN 'customer'
-            ELSE 'unknown'
-        END AS VaiTroHeThong
-    FROM TAIKHOAN tk
-    LEFT JOIN KHACHHANG kh 
-        ON tk.TenDangNhap = kh.TenDangNhap
-    LEFT JOIN NHANVIEN nv
-        ON tk.TenDangNhap = nv.TenDangNhap
-    WHERE tk.TenDangNhap = @TenDangNhap;
-END;
-GO
 
 --------------------------------------------------------------------
 GO
@@ -2638,6 +2586,7 @@ BEGIN
       AND P.LoaiDichVu = N'Tiêm phòng'
       AND MONTH(P.NgayLap) = @Thang
       AND YEAR(P.NgayLap) = @Nam
+	  AND P.TrangThaiPhieu = N'Đã thanh toán'
     GROUP BY NV.MaNhanVien, NV.HoTen
     ORDER BY DoanhThu DESC;
 END
@@ -2662,6 +2611,7 @@ BEGIN
       AND P.LoaiDichVu = N'Khám bệnh'
       AND MONTH(P.NgayLap) = @Thang
       AND YEAR(P.NgayLap) = @Nam
+	  AND P.TrangThaiPhieu = N'Đã thanh toán'
     GROUP BY NV.MaNhanVien, NV.HoTen
     ORDER BY DoanhThu DESC;
 END
@@ -2689,6 +2639,7 @@ BEGIN
       AND P.LoaiDichVu = N'Mua hàng'
       AND MONTH(P.NgayLap) = @Thang
       AND YEAR(P.NgayLap) = @Nam
+	  AND P.TrangThaiPhieu = N'Đã thanh toán'
     GROUP BY SP.MaSanPham, SP.TenHang
     ORDER BY DoanhThu DESC;
 END
@@ -2716,6 +2667,7 @@ BEGIN
       AND P.LoaiDichVu = N'Khám bệnh'
       AND MONTH(P.NgayLap) = @Thang
       AND YEAR(P.NgayLap) = @Nam
+	  AND P.TrangThaiPhieu = N'Đã thanh toán'
     GROUP BY T.MaThuoc, T.TenThuoc
     ORDER BY DoanhThu DESC;
 END
@@ -2743,6 +2695,7 @@ BEGIN
       AND P.LoaiDichVu = N'Tiêm phòng'
       AND MONTH(P.NgayLap) = @Thang
       AND YEAR(P.NgayLap) = @Nam
+	  AND P.TrangThaiPhieu = N'Đã thanh toán'
     GROUP BY VX.MaVacXin, VX.TenVacXin, VX.GiaBanVacXin
     ORDER BY DoanhThu DESC;
 END
@@ -2972,6 +2925,7 @@ BEGIN
 
     SELECT LoaiDichVu, SUM(TongTienDichVu) AS DoanhThu
     FROM PHIEU
+	WHERE PHIEU.TrangThaiPhieu = N'Đã thanh toán'
     GROUP BY LoaiDichVu
     ORDER BY DoanhThu DESC;
 END
@@ -3065,9 +3019,7 @@ BEGIN
 END
 GO
 
-use PetShop
-IF OBJECT_ID('SP_CN_TaoPhieuGiamGia_TheoCap', 'P') IS NOT NULL
-    DROP PROCEDURE SP_CN_TaoPhieuGiamGia_TheoCap;
+
 go
 CREATE or alter PROCEDURE SP_CN_TaoPhieuGiamGia_TheoCap_
 (
@@ -3114,9 +3066,7 @@ BEGIN
 END;
 GO
 
-GO
-IF OBJECT_ID('SP_ThongKeTungChiNhanh', 'P') IS NOT NULL
-    DROP PROCEDURE SP_ThongKeTungChiNhanh;
+
 go
 CREATE OR ALTER PROCEDURE SP_ThongKeTungChiNhanh_
 AS
