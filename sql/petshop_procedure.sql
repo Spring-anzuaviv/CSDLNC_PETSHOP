@@ -3010,7 +3010,7 @@ CREATE OR ALTER PROCEDURE SP_LichSuDieuDongNhanVien
 AS
 BEGIN 
 	select nv.MaNhanVien as MaNhanVien, nv.HoTen as HoTen, ls.NgayBatDau as NgayBatDau,
-	ls.NgayBatDau as NgayKetThuc, ls.MaChiNhanh as MaChiNhanh, cn.TenChiNhanh as TenChiNhanh
+	ls.NgayKetThuc as NgayKetThuc, ls.MaChiNhanh as MaChiNhanh, cn.TenChiNhanh as TenChiNhanh
 	FROM LSDIEUDONG ls join NHANVIEN nv on nv.MaNhanVien = ls.MaNhanVien
 	join CHINHANH cn on cn.MaChiNhanh = ls.MaChiNhanh
 	ORDER BY nv.MaNhanVien

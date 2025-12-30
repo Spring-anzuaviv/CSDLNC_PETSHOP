@@ -12,6 +12,7 @@ export function formatCurrency(amount) {
 }
 
 export function formatDate(date) {
+  if (!date) return "Chưa xác định"
   return new Date(date).toLocaleDateString("vi-VN")
 }
 
