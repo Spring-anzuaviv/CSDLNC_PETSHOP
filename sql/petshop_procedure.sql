@@ -2750,110 +2750,7 @@ GO
 
 ---------------------------------------------------------------------
 
-CREATE or alter PROCEDURE SP_CN_TaoPhieuGiamGia_TheoCap
-(
-    @Cap NVARCHAR(20),              -- Cơ bản | Thân thiết | VIP
-    @MucGiam DECIMAL(5,2)           
-)
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    BEGIN TRY
-        BEGIN TRANSACTION;
-
-        -- Kiểm tra cấp hội viên có tồn tại
-        IF NOT EXISTS (SELECT 1 FROM THEHOIVIEN WHERE Cap = @Cap)
-        BEGIN
-            RAISERROR (N'Không tồn tại cấp hội viên này!', 16, 1);
-            ROLLBACK TRANSACTION;
-            RETURN;
-        END
-
-        -- Tạo phiếu giảm giá cho tất cả KH thuộc cấp đó
-        INSERT INTO KHUYENMAI (MaKhuyenMai, MucGiam, TrangThai, MaHoaDon, MaKhachHang)
-        SELECT 
-            'KM' + RIGHT('00000' + CAST(
-                ROW_NUMBER() OVER (ORDER BY KH.MaKhachHang) 
-                + ISNULL((SELECT COUNT(*) FROM KHUYENMAI), 0)
-            AS VARCHAR), 5),
-            @MucGiam,
-            N'Chưa sử dụng',
-            null,
-            KH.MaKhachHang
-        FROM THEHOIVIEN TV
-        JOIN KHACHHANG KH ON TV.MaKhachHang = KH.MaKhachHang
-        WHERE TV.Cap = @Cap;
-
-        COMMIT TRANSACTION;
-        PRINT N'Tạo phiếu giảm giá cho cấp ' + @Cap + N' thành công!';
-    END TRY
-    BEGIN CATCH
-        ROLLBACK TRANSACTION;
-        PRINT N'Lỗi: ' + ERROR_MESSAGE();
-    END CATCH
-END;
-GO
--------------------------------------
-alter table KHUYENMAI
-ALTER COLUMN MaHoaDon char(10) NULL;
-
 --======================================================GIAM DOC=========================================================================
-GO
-CREATE OR ALTER PROCEDURE SP_ThongKeTungChiNhanh
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    ;WITH NV AS (
-        SELECT MaChiNhanh, COUNT(*) AS SoNhanVien
-        FROM NHANVIEN
-        GROUP BY MaChiNhanh
-    ),
-    P AS (
-        SELECT MaChiNhanh, COUNT(*) AS SoPhieuDichVu
-        FROM PHIEU
-        GROUP BY MaChiNhanh
-    ),
-    H AS (
-        SELECT P.MaChiNhanh, COUNT(DISTINCT H.MaHoaDon) AS SoHoaDon
-        FROM PHIEU P
-        JOIN HOADON H ON H.MaHoaDon = P.MaHoaDon
-        GROUP BY P.MaChiNhanh
-    ),
-    DG_NV AS (
-        SELECT NV.MaChiNhanh, AVG(DN.DiemDanhGia) AS TyLeDanhGiaNhanVien
-        FROM NHANVIEN NV
-        JOIN DANHGIA_NHANVIEN DN ON DN.MaNhanVien = NV.MaNhanVien
-        GROUP BY NV.MaChiNhanh
-    ),
-    DG_P AS (
-        SELECT P.MaChiNhanh, AVG(DP.DiemChatLuong) AS TyLeDanhGiaPhieu
-        FROM PHIEU P
-        JOIN DANHGIA DP ON DP.MaPhieu = P.MaPhieu
-        GROUP BY P.MaChiNhanh
-    )
-    SELECT
-        C.MaChiNhanh,
-        C.TenChiNhanh,
-        ISNULL(NV.SoNhanVien,0) AS SoNhanVien,
-        ISNULL(P.SoPhieuDichVu,0) AS SoPhieuDichVu,
-        ISNULL(H.SoHoaDon,0) AS SoHoaDon,
-        CAST(
-            ISNULL(P.SoPhieuDichVu * 1.0 / NULLIF(H.SoHoaDon,0),0)
-            AS DECIMAL(10,2)
-        ) AS SoDichVu_HoaDonTB,
-        CAST(ISNULL(DG_NV.TyLeDanhGiaNhanVien,0) AS DECIMAL(5,2)) AS TyLeDanhGiaNhanVien,
-        CAST(ISNULL(DG_P.TyLeDanhGiaPhieu,0) AS DECIMAL(5,2)) AS TyLeDanhGiaPhieu
-    FROM CHINHANH C
-    LEFT JOIN NV ON NV.MaChiNhanh = C.MaChiNhanh
-    LEFT JOIN P ON P.MaChiNhanh = C.MaChiNhanh
-    LEFT JOIN H ON H.MaChiNhanh = C.MaChiNhanh
-    LEFT JOIN DG_NV ON DG_NV.MaChiNhanh = C.MaChiNhanh
-    LEFT JOIN DG_P ON DG_P.MaChiNhanh = C.MaChiNhanh
-    ORDER BY C.TenChiNhanh;
-END
-GO
 
 CREATE OR ALTER PROCEDURE SP_ThongKeTongQuan_HeThong
 AS
@@ -3165,5 +3062,113 @@ BEGIN
     BEGIN CATCH
         PRINT N'Lỗi: ' + ERROR_MESSAGE()
     END CATCH
+END
+GO
+
+use PetShop
+IF OBJECT_ID('SP_CN_TaoPhieuGiamGia_TheoCap', 'P') IS NOT NULL
+    DROP PROCEDURE SP_CN_TaoPhieuGiamGia_TheoCap;
+go
+CREATE or alter PROCEDURE SP_CN_TaoPhieuGiamGia_TheoCap_
+(
+    @Cap NVARCHAR(20),              -- Cơ bản | Thân thiết | VIP
+    @MucGiam DECIMAL(5,2)           
+)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        -- Kiểm tra cấp hội viên có tồn tại
+        IF NOT EXISTS (SELECT 1 FROM THEHOIVIEN WHERE Cap = @Cap)
+        BEGIN
+            RAISERROR (N'Không tồn tại cấp hội viên này!', 16, 1);
+            ROLLBACK TRANSACTION;
+            RETURN;
+        END
+
+        -- Tạo phiếu giảm giá cho tất cả KH thuộc cấp đó
+        INSERT INTO KHUYENMAI (MaKhuyenMai, MucGiam, TrangThai, MaHoaDon, MaKhachHang)
+        SELECT 
+            'KM' + RIGHT('00000' + CAST(
+                ROW_NUMBER() OVER (ORDER BY KH.MaKhachHang) 
+                + ISNULL((SELECT COUNT(*) FROM KHUYENMAI), 0)
+            AS VARCHAR), 5),
+            @MucGiam,
+            N'Chưa sử dụng',
+            null,
+            KH.MaKhachHang
+        FROM THEHOIVIEN TV
+        JOIN KHACHHANG KH ON TV.MaKhachHang = KH.MaKhachHang
+        WHERE TV.Cap = @Cap;
+
+        COMMIT TRANSACTION;
+        PRINT N'Tạo phiếu giảm giá cho cấp ' + @Cap + N' thành công!';
+    END TRY
+    BEGIN CATCH
+        ROLLBACK TRANSACTION;
+        PRINT N'Lỗi: ' + ERROR_MESSAGE();
+    END CATCH
+END;
+GO
+
+GO
+IF OBJECT_ID('SP_ThongKeTungChiNhanh', 'P') IS NOT NULL
+    DROP PROCEDURE SP_ThongKeTungChiNhanh;
+go
+CREATE OR ALTER PROCEDURE SP_ThongKeTungChiNhanh_
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    ;WITH NV AS (
+        SELECT MaChiNhanh, COUNT(*) AS SoNhanVien
+        FROM NHANVIEN
+        GROUP BY MaChiNhanh
+    ),
+    P AS (
+        SELECT MaChiNhanh, COUNT(*) AS SoPhieuDichVu
+        FROM PHIEU
+        GROUP BY MaChiNhanh
+    ),
+    H AS (
+        SELECT P.MaChiNhanh, COUNT(DISTINCT H.MaHoaDon) AS SoHoaDon
+        FROM PHIEU P
+        JOIN HOADON H ON H.MaHoaDon = P.MaHoaDon
+        GROUP BY P.MaChiNhanh
+    ),
+    DG_NV AS (
+        SELECT NV.MaChiNhanh, AVG(DN.DiemDanhGia) AS TyLeDanhGiaNhanVien
+        FROM NHANVIEN NV
+        JOIN DANHGIA_NHANVIEN DN ON DN.MaNhanVien = NV.MaNhanVien
+        GROUP BY NV.MaChiNhanh
+    ),
+    DG_P AS (
+        SELECT P.MaChiNhanh, AVG(DP.DiemChatLuong) AS TyLeDanhGiaPhieu
+        FROM PHIEU P
+        JOIN DANHGIA DP ON DP.MaPhieu = P.MaPhieu
+        GROUP BY P.MaChiNhanh
+    )
+    SELECT
+        C.MaChiNhanh,
+        C.TenChiNhanh,
+        ISNULL(NV.SoNhanVien,0) AS SoNhanVien,
+        ISNULL(P.SoPhieuDichVu,0) AS SoPhieuDichVu,
+        ISNULL(H.SoHoaDon,0) AS SoHoaDon,
+        CAST(
+            ISNULL(P.SoPhieuDichVu * 1.0 / NULLIF(H.SoHoaDon,0),0)
+            AS DECIMAL(10,2)
+        ) AS SoDichVu_HoaDonTB,
+        CAST(ISNULL(DG_NV.TyLeDanhGiaNhanVien,0) AS DECIMAL(5,2)) AS TyLeDanhGiaNhanVien,
+        CAST(ISNULL(DG_P.TyLeDanhGiaPhieu,0) AS DECIMAL(5,2)) AS TyLeDanhGiaPhieu
+    FROM CHINHANH C
+    LEFT JOIN NV ON NV.MaChiNhanh = C.MaChiNhanh
+    LEFT JOIN P ON P.MaChiNhanh = C.MaChiNhanh
+    LEFT JOIN H ON H.MaChiNhanh = C.MaChiNhanh
+    LEFT JOIN DG_NV ON DG_NV.MaChiNhanh = C.MaChiNhanh
+    LEFT JOIN DG_P ON DG_P.MaChiNhanh = C.MaChiNhanh
+    ORDER BY C.TenChiNhanh;
 END
 GO

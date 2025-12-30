@@ -15,7 +15,7 @@ export const getEachBranchStats = async (req, res) => {
         const pool = await poolPromise;
         const result = await pool
             .request()
-            .execute('SP_ThongKeTungChiNhanh'); // trả về tất cả chi nhánh
+            .execute('SP_ThongKeTungChiNhanh_'); // trả về tất cả chi nhánh
         res.json({ recordset: result.recordset }); // trả về object với key recordset để consistent với fetch
     } catch (error) {
         console.error('Lỗi khi lấy thống kê chi nhánh:', error);
