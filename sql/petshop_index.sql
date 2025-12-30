@@ -51,4 +51,7 @@ ON CHITIETTOATHUOC (MaToaThuoc, MaThuoc)
 INCLUDE (SoLuongThuocMua);
 
 --======================================QUAN LY - GIAM DOC========================================
---không có index
+CREATE INDEX IX_PHIEU_NamThang
+ON PHIEU (NgayLap)
+INCLUDE (TongTienDichVu, LoaiDichVu);
+
